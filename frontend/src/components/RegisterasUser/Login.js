@@ -128,8 +128,14 @@ function Login() {
         toast.error(data.error || 'Backend session sync failed!');
       }
     } catch (err) {
-      setError(err.message || 'Google Login failed!');
-      toast.error(err.message || 'Google Login failed!');
+      if (err.message && (err.message.includes('storage-partitioned') || err.message.includes('missing initial state') || err.message.includes('popup-closed-by-user'))) {
+        const webViewError = 'Google Sign-In is restricted in this mobile view. Please use Email/Password to login.';
+        setError(webViewError);
+        toast.error(webViewError);
+      } else {
+        setError(err.message || 'Google Login failed!');
+        toast.error(err.message || 'Google Login failed!');
+      }
     }
   };
 
@@ -185,7 +191,7 @@ function Login() {
               {loading ? 'Logging in...' : 'Login'}
             </button>
 
-            <div className="text-center mb-3">
+            <div className="text-center mb-3 mt-3">
               <span className="text-muted">OR</span>
             </div>
 

@@ -125,17 +125,42 @@ yarn start
 This will start the frontend React application on `http://localhost:3000`.
 
 
+### 6. Setting Up the Mobile App (React Native/Expo)
+
+The project includes a cross-platform mobile application supporting both Android and iOS located in the `mobile/` directory. It uses Expo to handle building and running native applications.
+
+To run the mobile app:
+
+1. Navigate to the `mobile` directory:
+   ```bash
+   cd mobile
+   ```
+
+2. Install the mobile dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Start the Expo development server:
+   ```bash
+   npm start
+   ```
+
+4. Install the **Expo Go** app on your physical iOS or Android device and scan the QR code displayed in your terminal window.
+
+For more details on the mobile app's architecture, local testing setup, and background configurations, refer to the [Walkthrough Document](mobile_app_walkthrough.md).
+
 ## Contributing
 
 If you'd like to contribute to this project, feel free to open an issue or submit a pull request. Your contributions are highly appreciated!
 
 ## License
 
-This project is licensed under the MIT License - see the (https://sayraa-health-care-ai-assistant.vercel.app
-)(SAYRAA) file for details.
+This project is licensed under the MIT License - see the (https://sayraa-health-care-ai-assistant.vercel.app)(SAYRAA) file for details.
 
 ### Key Sections Breakdown:
 1. **Frontend Setup**: Install dependencies for the React app inside the `frontend/` folder.
 2. **Server Setup**: Install dependencies for the backend server inside the `server/` folder.
-3. **Environment Variables**: Ensure environment variables are set both for frontend and backend in `.env` files.
-4. **Running the Project**: Instructions to run the frontend and backend servers.
+3. **Mobile Setup**: Install dependencies and run the Expo development server inside the `mobile/` folder.
+4. **Environment Variables**: Ensure environment variables are set both for frontend and backend in `.env` files.
+5. **Running the Project**: Instructions to run the frontend, backend, and mobile applications.
