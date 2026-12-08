@@ -4,57 +4,17 @@ import axios from 'axios';
 import styles from './PatientProfile.module.css';
 
 const PatientProfile = ({ patientId }) => {
-    // Mock patient data for demonstration
-    const mockPatientData = {
-        name: "gudu",
-        dob: "1990-01-15",
-        gender: "Male",
-        bloodType: "O+",
-        phone: "+1 123 456 7890",
-        emergencyName: "John Doe",
-        emergencyPhone: "+1 987 654 3210",
-        address: "123 Street, City, Country",
-        occupation: "Engineer",
-        insuranceProvider: "ABC Insurance",
-        insurancePolicyNumber: "POL123456",
-        lastDonationDate: "2023-06-15",
-        totalDonations: 5,
-        eligibleForDonation: true,
-        bloodPressure: "120/80",
-        weight: 70,
-        height: 175,
-        chronicConditions: [],
-        surgeries: false,
-        surgeryDetails: "",
-        medicationAllergies: [],
-        otherAllergies: "",
-        familyHistory: [],
-        otherFamilyHistory: "",
-        currentMeds: false,
-        medsList: [],
-        pastMeds: "",
-        ongoingTherapies: [],
-        ongoingTherapiesOthers: "",
-        bloodReport: null,
-        imagingReport: null,
-        geneticOrBiopsyTest: false,
-        polioVaccine: true,
-        tetanusShot: "2020-05-10",
-        covidVaccine: "Fully Vaccinated",
-        covidBooster: true,
-        smokingStatus: "Never",
-        cigarettesPerDay: 0,
-        exerciseFrequency: "Regularly",
-        sleepHours: 7,
-        dietType: ["Vegetarian"],
-        dietTypeOther: "",
-        alcoholConsumption: "Occasionally",
-        alcoholFrequency: "Once a week",
-        primarySymptoms: "None",
-        initialDiagnosis: "Healthy",
-        followUpRequired: false,
-        followUpDate: null
+    const getResolvedPatientId = () => {
+        if (patientId) return patientId;
+        try {
+            const userStr = localStorage.getItem('user');
+            const user = userStr ? JSON.parse(userStr) : null;
+            return user?.userId || user?._id || null;
+        } catch {
+            return null;
+        }
     };
+    const resolvedPatientId = getResolvedPatientId();
 
     const [patientData, setPatientData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -63,28 +23,24 @@ const PatientProfile = ({ patientId }) => {
     useEffect(() => {
         const fetchPatientData = async () => {
             try {
-                const response = await axios.get(`${API_BASE_URL}/api/patients/${patientId}`, {
+                const response = await axios.get(`${API_BASE_URL}/api/patients/${resolvedPatientId}`, {
                     withCredentials: true,
                 });
-                console.log(response.data);
                 setPatientData(response.data);
                 setLoading(false);
             } catch (err) {
-                // Use mock data if API fails (for demonstration)
-                console.log("Using mock patient data");
-                setPatientData(mockPatientData);
+                setError(err.response?.data?.error || "Failed to fetch patient profile.");
                 setLoading(false);
             }
         };
 
-        if (patientId) {
+        if (resolvedPatientId) {
             fetchPatientData();
         } else {
-            // If no patientId provided, use mock data for demonstration
-            setPatientData(mockPatientData);
+            setError("Please log in to view your patient profile.");
             setLoading(false);
         }
-    }, [patientId]);
+    }, [resolvedPatientId]);
 
     const formatDate = (date) => {
         return date ? new Date(date).toLocaleDateString() : 'N/A';

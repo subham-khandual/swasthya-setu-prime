@@ -315,12 +315,33 @@ const AccidentAlert = () => {
     );
   }, []);
 
-  // Fetch accidents using fetch API
+  // Fetch accidents using fetch API (staff/admin/doctor only)
   useEffect(() => {
     const fetchAccidents = async () => {
+      try {
+        const storedUserRaw = localStorage.getItem("user");
+        const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
+        const isStaffOrAdmin =
+          storedUser?.userType === "admin" ||
+          storedUser?.userType === "doctor" ||
+          Boolean(localStorage.getItem("doctor"));
+
+        if (!isStaffOrAdmin) {
+          setAccidents([]);
+          setIsLoading(false);
+          return;
+        }
+      } catch {
+        setAccidents([]);
+        setIsLoading(false);
+        return;
+      }
+
       setIsLoading(true);
       try {
-        const response = await fetch(`${API_BASE_URL}/api/accident/accidents`);
+        const response = await fetch(`${API_BASE_URL}/api/accident/accidents`, {
+          credentials: "include",
+        });
         if (response.ok) {
           const data = await response.json();
           const accidentData = data.accidents || [];
@@ -334,6 +355,8 @@ const AccidentAlert = () => {
               ),
             }))
           );
+        } else if (response.status === 401 || response.status === 403) {
+          setAccidents([]);
         } else {
           throw new Error("Failed to fetch accidents");
         }

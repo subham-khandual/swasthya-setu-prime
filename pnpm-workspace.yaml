@@ -1,0 +1,24 @@
+packages:
+  - frontend
+  - server
+  - mobile
+
+minimumReleaseAge: 1440
+
+overrides:
+  protobufjs: 7.5.5
+  proxy-addr: 2.0.8
+  shell-quote: 1.11.0
+  tar: 7.5.22
+  websocket-driver: 0.7.5
+
+allowBuilds:
+  core-js: true
+  '@firebase/util': false
+  canvas: false
+  core-js-pure: false
+  msgpackr-extract: false
+  protobufjs: false
+  react-tsparticles: false
+  tesseract.js: false
+  tsparticles-engine: false

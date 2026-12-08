@@ -1,7 +1,40 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const Blood = require('../models/Blood');
 const BloodRequest = require('../models/BloodRequest');
+const { requireAuthenticatedSession } = require('../middleware/authMiddleware');
+
+const isStaffOrAdmin = (req) =>
+  Boolean((req.session?.user && req.session.user.userType === 'admin') || req.session?.doctor);
+
+const requireStaffOrAdmin = (req, res, next) => {
+  if (isStaffOrAdmin(req)) {
+    return next();
+  }
+  return res.status(403).json({ error: 'Access denied. Staff or admin privileges required.' });
+};
+
+const maskContact = (value) => {
+  const str = String(value || '').trim();
+  if (!str) return '';
+  if (str.includes('@')) {
+    const [local, domain] = str.split('@');
+    return `${local.slice(0, 2)}***@${domain}`;
+  }
+  if (str.length <= 4) return '****';
+  return `${'*'.repeat(str.length - 4)}${str.slice(-4)}`;
+};
+
+const sanitizePublicBloodRecord = (doc, includeFullContact) => {
+  const obj = typeof doc?.toObject === 'function' ? doc.toObject() : { ...doc };
+  if (!includeFullContact) {
+    if (obj.contact) obj.contact = maskContact(obj.contact);
+    if (obj.phone) obj.phone = maskContact(obj.phone);
+    if (obj.email) obj.email = maskContact(obj.email);
+  }
+  return obj;
+};
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -69,25 +102,36 @@ async function allocateFromDonations({ bloodType, quantity, location }) {
     if (!Number.isFinite(available) || available <= 0) continue;
 
     const take = Math.min(available, remaining);
+    const updatedDoc = await Blood.findOneAndUpdate(
+      { _id: donation._id, quantity: { $gte: take } },
+      { $inc: { quantity: -take } },
+      { new: true }
+    );
+    if (!updatedDoc) continue;
+
     allocated.push({ donationId: donation._id, bloodType: donation.bloodType, quantity: take });
     remaining -= take;
   }
 
-  for (const a of allocated) {
-    const donationDoc = await Blood.findById(a.donationId);
-    if (!donationDoc) continue;
-    donationDoc.quantity = Math.max(0, Number(donationDoc.quantity) - Number(a.quantity));
-    if (donationDoc.quantity <= 0) {
-      await donationDoc.deleteOne();
-    } else {
-      await donationDoc.save();
+  if (remaining > 0) {
+    // Roll back partial deductions so blood inventory is never lost on insufficient stock.
+    for (const a of allocated) {
+      await Blood.findByIdAndUpdate(a.donationId, {
+        $inc: { quantity: a.quantity },
+      });
     }
+    return { allocated: [], remaining: qtyNum, compatibleTried: compatible };
+  }
+
+  // Clean up depleted donation records only after full allocation succeeds.
+  for (const a of allocated) {
+    await Blood.deleteOne({ _id: a.donationId, quantity: { $lte: 0 } });
   }
 
   return { allocated, remaining, compatibleTried: compatible };
 }
 
-router.post("/donate", async (req, res) => {
+router.post("/donate", requireAuthenticatedSession, async (req, res) => {
   try {
     // Guest donations allowed - removed authentication check
 
@@ -97,9 +141,13 @@ router.post("/donate", async (req, res) => {
       bloodType,
       quantity: Number(quantity),
       location,
-      donaerName: name || req.session.user.userName,
-      contact: String(contact || req.session.user.userEmail),
+      donaerName: name || req.session?.user?.userName,
+      contact: String(contact || req.session?.user?.userEmail || ''),
     };
+
+    if (!donationData.donaerName || !donationData.contact) {
+      return res.status(400).json({ error: "Donor name and contact are required" });
+    }
 
     if (!BLOOD_TYPES.includes(donationData.bloodType)) {
       return res.status(400).json({ error: "Invalid blood type" });
@@ -153,7 +201,7 @@ router.post("/donate", async (req, res) => {
   }
 });
 
-router.post("/request", async (req, res) => {
+router.post("/request", requireAuthenticatedSession, async (req, res) => {
   try {
     const { bloodType, quantity, name, contact, priority, location } = req.body;
 
@@ -186,29 +234,32 @@ router.post("/request", async (req, res) => {
   }
 });
 
-router.get("/donations", async (_req, res) => {
+router.get("/donations", requireAuthenticatedSession, async (req, res) => {
   try {
-    const donations = await Blood.find({ type: "Donate" });
-    res.status(200).json(donations);
+    const staff = isStaffOrAdmin(req);
+    const donations = await Blood.find({ type: "Donate" }).lean();
+    res.status(200).json(donations.map((d) => sanitizePublicBloodRecord(d, staff)));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-router.get("/requests", async (_req, res) => {
+router.get("/requests", requireAuthenticatedSession, async (req, res) => {
   try {
-    const requests = await Blood.find({ type: "Request" });
-    res.status(200).json(requests);
+    const staff = isStaffOrAdmin(req);
+    const requests = await Blood.find({ type: "Request" }).lean();
+    res.status(200).json(requests.map((r) => sanitizePublicBloodRecord(r, staff)));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-router.get("/match", async (_req, res) => {
+router.get("/match", async (req, res) => {
   try {
     // Backward-compatible endpoint: return compatible donation records per request.
+    const staff = isStaffOrAdmin(req);
     const requests = await Blood.find({ type: "Request" }).lean();
     const out = [];
 
@@ -219,7 +270,11 @@ router.get("/match", async (_req, res) => {
       const anyLoc = await Blood.find(match).lean();
       const merged = [...locFirst, ...anyLoc.filter(d => !locFirst.some(x => String(x._id) === String(d._id)))];
 
-      out.push({ request: r, compatibleTypes, matches: merged });
+      out.push({
+        request: sanitizePublicBloodRecord(r, staff),
+        compatibleTypes,
+        matches: merged.map((d) => sanitizePublicBloodRecord(d, staff)),
+      });
     }
 
     res.status(200).json(out);
@@ -304,7 +359,7 @@ router.get("/request/check-availability", async (req, res) => {
   }
 });
 
-router.post('/request-blood', async (req, res) => {
+router.post('/request-blood', requireAuthenticatedSession, async (req, res) => {
   try {
     const { bloodType, quantity, patientName, location, contact, priority, userId } = req.body;
 
@@ -375,10 +430,11 @@ router.post('/request-blood', async (req, res) => {
   }
 });
 
-router.get('/request-blood', async (_req, res) => {
+router.get('/request-blood', requireAuthenticatedSession, async (req, res) => {
   try {
-    const requests = await BloodRequest.find();
-    res.status(200).json(requests);
+    const staff = isStaffOrAdmin(req);
+    const requests = await BloodRequest.find().lean();
+    res.status(200).json(requests.map((r) => sanitizePublicBloodRecord(r, staff)));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'An error occurred while fetching blood requests' });
@@ -408,28 +464,36 @@ router.get("/inventory", async (req, res) => {
   }
 });
 
-router.patch('/mark-request-accessed/:id', async (req, res) => {
+router.patch('/mark-request-accessed/:id', requireStaffOrAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const updatedRequest = await BloodRequest.findByIdAndUpdate(
-      id,
-      { status: 'Accessed' },
-      { new: true }
-    );
-
-    if (!updatedRequest) {
-      return res.status(404).json({ message: 'Request not found' });
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid request id' });
     }
 
-    res.json(updatedRequest);
+    const existing = await BloodRequest.findById(id);
+    if (!existing) {
+      return res.status(404).json({ message: 'Request not found' });
+    }
+    if (existing.status === 'Completed' || existing.status === 'Not Available') {
+      return res.status(400).json({ message: `Cannot mark ${existing.status} request as Accessed` });
+    }
+
+    existing.status = 'Accessed';
+    await existing.save();
+    return res.json(existing);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
-router.patch('/mark-request-completed/:id', async (req, res) => {
+router.patch('/mark-request-completed/:id', requireStaffOrAdmin, async (req, res) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid request id' });
+    }
+
     const request = await BloodRequest.findById(id);
 
     if (!request) {
@@ -447,7 +511,7 @@ router.patch('/mark-request-completed/:id', async (req, res) => {
       return res.json(request);
     }
 
-    // If it was Not Available or Pending, try to allocate now
+    // If it was Not Available, Pending, or Accessed, try atomic allocation now
     const allocation = await allocateFromDonations({ 
       bloodType: request.bloodType, 
       quantity: request.quantity, 
@@ -459,18 +523,14 @@ router.patch('/mark-request-completed/:id', async (req, res) => {
       request.status = 'Completed';
       await request.save();
       return res.json(request);
-    } else {
-      // Rollback allocation if partial (allocateFromDonations already saves, so we need a dry run or manual reversal)
-      // Actually, my allocateFromDonations saves changes. I should have made it better.
-      // For now, if partial, we let it be but return error to user.
-      // OR better: the caller should only call this if they know it's available.
-      return res.status(400).json({ 
-        message: 'No blood is available currently in inventory to fulfill this request.' 
-      });
     }
+
+    return res.status(400).json({ 
+      message: 'No blood is available currently in inventory to fulfill this request.' 
+    });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 

@@ -215,21 +215,26 @@ const BloodDonateReceive = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Fetch Donors
-        const donorResponse = await fetch(`${API_BASE_URL}/api/blood/donations`, {
-          credentials: "include",
-        });
-        if (!donorResponse.ok) throw new Error("Failed to fetch donors.");
-        const donorData = await donorResponse.json();
-        setDonors(donorData);
+        const storedUser = localStorage.getItem("user");
+        if (storedUser) {
+          // Fetch Donors
+          const donorResponse = await fetch(`${API_BASE_URL}/api/blood/donations`, {
+            credentials: "include",
+          });
+          if (donorResponse.ok) {
+            const donorData = await donorResponse.json();
+            setDonors(donorData);
+          }
 
-        // Fetch Blood Requests
-        const requestResponse = await fetch(`${API_BASE_URL}/api/blood/request-blood`, {
-          credentials: "include",
-        });
-        if (!requestResponse.ok) throw new Error("Failed to fetch requests.");
-        const requestData = await requestResponse.json();
-        setBloodRequests(requestData);
+          // Fetch Blood Requests
+          const requestResponse = await fetch(`${API_BASE_URL}/api/blood/request-blood`, {
+            credentials: "include",
+          });
+          if (requestResponse.ok) {
+            const requestData = await requestResponse.json();
+            setBloodRequests(requestData);
+          }
+        }
 
         // Get User Location
         navigator.geolocation.getCurrentPosition(

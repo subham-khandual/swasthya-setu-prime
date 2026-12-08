@@ -1,6 +1,7 @@
 import API_BASE_URL from '../apiConfig';
-import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
+import { useAuth } from './AuthContext';
 
 const NotificationContext = createContext();
 
@@ -16,19 +17,44 @@ export const NotificationProvider = ({ children }) => {
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [loading, setLoading] = useState(false);
+    const { currentUser, loading: authLoading } = useAuth();
+    const unauthorizedRef = useRef(false);
 
-    const user = JSON.parse(localStorage.getItem('user'));
+    const getStoredUser = () => {
+        try {
+            return JSON.parse(localStorage.getItem('user'));
+        } catch {
+            return null;
+        }
+    };
+
+    const user = getStoredUser();
     const userId = user?._id || user?.userId;
 
+    useEffect(() => {
+        unauthorizedRef.current = false;
+    }, [currentUser, userId]);
+
     const fetchNotifications = useCallback(async () => {
-        if (!userId) return;
-        
+        if (authLoading || !userId || unauthorizedRef.current) return;
+
         try {
             setLoading(true);
-            const response = await axios.get(`${API_BASE_URL}/api/notifications/${userId}`);
+            const response = await axios.get(`${API_BASE_URL}/api/notifications/${userId}`, {
+                withCredentials: true,
+            });
             setNotifications(response.data);
             setUnreadCount(response.data.filter(n => !n.isRead).length);
         } catch (err) {
+            if (err?.response?.status === 401) {
+                unauthorizedRef.current = true;
+                if (!currentUser) {
+                    localStorage.removeItem('user');
+                }
+                setNotifications([]);
+                setUnreadCount(0);
+                return;
+            }
             console.error("Error fetching notifications:", err);
             // Fallback mock data for demo if API fails
             const mockData = [
@@ -74,7 +100,7 @@ export const NotificationProvider = ({ children }) => {
 
     const markAsRead = async (id) => {
         try {
-            await axios.put(`${API_BASE_URL}/api/notifications/${id}/read`);
+            await axios.put(`${API_BASE_URL}/api/notifications/${id}/read`, {}, { withCredentials: true });
             setNotifications(prev => 
                 prev.map(n => n._id === id ? { ...n, isRead: true } : n)
             );
@@ -92,7 +118,7 @@ export const NotificationProvider = ({ children }) => {
     const markAllRead = async () => {
         if (!userId) return;
         try {
-            await axios.put(`${API_BASE_URL}/api/notifications/user/${userId}/read-all`);
+            await axios.put(`${API_BASE_URL}/api/notifications/user/${userId}/read-all`, {}, { withCredentials: true });
             setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
             setUnreadCount(0);
         } catch (err) {
@@ -104,7 +130,7 @@ export const NotificationProvider = ({ children }) => {
 
     const deleteNotification = async (id) => {
         try {
-            await axios.delete(`${API_BASE_URL}/api/notifications/${id}`);
+            await axios.delete(`${API_BASE_URL}/api/notifications/${id}`, { withCredentials: true });
             const wasUnread = notifications.find(n => n._id === id)?.isRead === false;
             setNotifications(prev => prev.filter(n => n._id !== id));
             if (wasUnread) {

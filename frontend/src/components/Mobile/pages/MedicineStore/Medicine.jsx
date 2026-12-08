@@ -322,10 +322,10 @@ const Medicine = () => {
       setScanStatus("Analyzing with Medical AI...");
 
       // 2. Send the extracted text to Groq's super-fast TEXT model
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
         method: "POST",
+        credentials: "include",
         headers: {
-          "Authorization": `Bearer ${process.env.REACT_APP_GROQ_API_KEY}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({

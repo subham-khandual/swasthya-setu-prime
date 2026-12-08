@@ -1,0 +1,13 @@
+{
+  "name": "swasthya-setu",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "dev": "pnpm --parallel --filter server --filter client start",
+    "start": "pnpm --parallel --filter server --filter client start",
+    "dev:frontend": "pnpm --filter client start",
+    "dev:server": "pnpm --filter server start",
+    "dev:mobile": "pnpm --filter mobile start",
+    "build:frontend": "pnpm --filter client build"
+  }
+}

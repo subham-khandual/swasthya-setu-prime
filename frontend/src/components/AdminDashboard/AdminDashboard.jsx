@@ -30,46 +30,9 @@ import styles from './AdminDashboard.module.css';
 import adminImage from '../../assets/admin-login-main.jpg';
 import AmbulanceTracker from './AmbulanceTracker';
 
-// Mock data for new sections
-const MOCK_USERS = [
-    { id: 1, name: 'Rahul Sharma', email: 'rahul@example.com', type: 'Patient', status: 'Active' },
-    { id: 2, name: 'Dr. Priya Das', email: 'priya@example.com', type: 'Doctor', status: 'Pending' },
-    { id: 3, name: 'Subham Khandual', email: 'subham@example.com', type: 'Donor', status: 'Active' },
-];
-
-const MOCK_EMERGENCIES = [
-    { id: 101, location: 'Baramunda, Bhubaneswar', type: 'Accident', time: '5 mins ago', status: 'Assigning' },
-    { id: 102, location: 'Jaydev Vihar', type: 'Medical Emergency', time: '12 mins ago', status: 'Ambulance Enroute' },
-];
-
-const MOCK_DONORS = [
-    { id: 1, name: 'Anjali Mohanty', bloodType: 'O+', location: 'Cuttack', status: 'Verified' },
-    { id: 2, name: 'Vikram Singh', bloodType: 'A-', location: 'Bhubaneswar', status: 'Pending' },
-];
-
-const MOCK_DOCTORS = [
-    { id: 1, name: 'Dr. Alok Verma', specialty: 'Cardiology', hospital: 'Apollo', status: 'Approved' },
-    { id: 2, name: 'Dr. Meera Jha', specialty: 'Pediatrics', hospital: 'AIIMS', status: 'Pending' },
-];
-
-const MOCK_MEDICINES = [
-    { id: 1, name: 'Paracetamol 500mg', pharmacy: 'MedPlus', stock: 150, price: '₹40' },
-    { id: 2, name: 'Amoxicillin', pharmacy: 'Apollo Pharmacy', stock: 45, price: '₹120' },
-];
-
-const MOCK_TESTS = [
-    { id: 1, patient: 'Subham Khandual', test: 'Complete Blood Count', lab: 'PathLab', status: 'Report Pending' },
-    { id: 2, patient: 'Rahul Sharma', test: 'Lipid Profile', lab: 'SRL Diagnostics', status: 'Completed' },
-];
-
-const MOCK_TRANSACTIONS = [
-    { id: 'TXN001', user: 'Subham Khandual', amount: '₹1250', date: '2026-03-20', status: 'Success' },
-    { id: 'TXN002', user: 'Rahul Sharma', amount: '₹450', date: '2026-03-21', status: 'Success' },
-];
-
 const AdminDashboard = () => {
     const [activeTab, setActiveTab] = useState('dashboard');
-    const [stats, setStats] = useState({ totalUsers: 0, totalDoctors: 0, emergencyCases: 12, bloodRequests: 8 });
+    const [stats, setStats] = useState({ totalUsers: 0, totalDoctors: 0, emergencyCases: 0, bloodRequests: 0 });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const navigate = useNavigate();
@@ -363,7 +326,7 @@ const AdminDashboard = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {(users.length > 0 ? users : MOCK_USERS).map(user => (
+                                    {users.map(user => (
                                         <tr key={user._id || user.id}>
                                             <td style={{ fontWeight: '600' }}>{user.name}</td>
                                             <td>{user.email}</td>
@@ -403,7 +366,7 @@ const AdminDashboard = () => {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {(donors.length > 0 ? donors : MOCK_DONORS).map(donor => (
+                                            {donors.map(donor => (
                                                 <tr key={donor._id || donor.id}>
                                                     <td>{donor.donaerName || donor.name}</td>
                                                     <td><strong className="text-danger">{donor.bloodType}</strong></td>
@@ -435,7 +398,7 @@ const AdminDashboard = () => {
                     <div className={styles.section}>
                         <h2 className={styles.sectionTitle}><AlertTriangle className="me-2" /> Emergency Control Room</h2>
                         <div className="alerts-feed mt-3">
-                            {(emergencies.length > 0 ? emergencies : MOCK_EMERGENCIES).map(alert => (
+                            {emergencies.map(alert => (
                                 <div key={alert._id || alert.id} className={styles.alertItem} style={{ borderLeftColor: (alert.status || 'Assigning') === 'Assigning' ? '#e74c3c' : '#3498db', background: (alert.status || 'Assigning') === 'Assigning' ? '#fff5f5' : '#f0f7ff' }}>
                                     <div>
                                         <h5 className="mb-1" style={{ fontWeight: '700' }}>{alert.type || 'Accident'} Alert</h5>
@@ -472,7 +435,7 @@ const AdminDashboard = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {(doctors.length > 0 ? doctors : MOCK_DOCTORS).map(doc => (
+                                    {doctors.map(doc => (
                                         <tr key={doc._id || doc.id}>
                                             <td className="fw-bold">{doc.name}</td>
                                             <td>{doc.specialty}</td>
@@ -506,7 +469,7 @@ const AdminDashboard = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {MOCK_TESTS.map(test => (
+                                    {[].map(test => (
                                         <tr key={test.id}>
                                             <td>{test.patient}</td>
                                             <td>{test.test}</td>
@@ -540,7 +503,7 @@ const AdminDashboard = () => {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {(medicines.length > 0 ? medicines : MOCK_MEDICINES).map(med => (
+                                        {medicines.map(med => (
                                             <tr key={med._id || med.id}>
                                                 <td className="fw-bold">{med.name}</td>
                                                 <td>{med.category || 'Pharmacy'}</td>
@@ -627,7 +590,7 @@ const AdminDashboard = () => {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {(transactions.length > 0 ? transactions : MOCK_TRANSACTIONS).map(txn => (
+                                        {transactions.map(txn => (
                                             <tr key={txn._id || txn.id}>
                                                 <td><code>{(txn._id || txn.id).substring(0, 10)}</code></td>
                                                 <td>{txn.service || 'Appointment'}</td>

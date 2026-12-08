@@ -8,7 +8,7 @@ const Welcome = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      navigate("/home");
+      navigate("/home", { replace: true });
     }, 1200);
     return () => clearTimeout(timer);
   }, [navigate]);

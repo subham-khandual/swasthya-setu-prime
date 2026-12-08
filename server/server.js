@@ -1,14 +1,18 @@
+const dns = require('dns');
+dns.setDefaultResultOrder('ipv4first');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
+const mongoose = require('mongoose');
 const app = require('./app');
 const connectDB = require('./config/db');
-require('socket.io'); // If you're using Socket.IO, you'll need to implement it properly
-
-const PORT = process.env.PORT || 2001;
+const { redisClient } = require('./config/redis');
+const { connectRateLimitStore } = require('../security/rateLimiter');
+const { port: PORT } = require('./config/appConfig');
 
 
 
 const startServer = async () => {
+  await connectRateLimitStore();
   await connectDB();
 
   // Auto-seed ambulances if none exist
@@ -32,13 +36,13 @@ const startServer = async () => {
     console.error('Error auto-seeding default ambulances:', seedErr);
   }
 
-  app.listen(PORT, () => {
+  const httpServer = app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
   });
 
   // Background processor for Blood Tests
   const BloodTest = require('./models/BloodTest');
-  setInterval(async () => {
+  const bloodTestInterval = setInterval(async () => {
     try {
       const now = new Date();
       const pendingTests = await BloodTest.find({
@@ -72,15 +76,39 @@ const startServer = async () => {
           reportData.hemoglobin = (Math.random() * (17.0 - 12.0) + 12.0).toFixed(1);
         }
 
-        test.reportData = reportData;
-        test.status = 'Completed';
-        await test.save();
-        console.log(`Test-specific report generated for test: ${test._id}`);
+        const updated = await BloodTest.findOneAndUpdate(
+          { _id: test._id, status: 'Pending' },
+          { $set: { reportData, status: 'Completed' } },
+          { new: true }
+        );
+        if (updated) {
+          console.log(`Test-specific report generated for test: ${test._id}`);
+        }
       }
     } catch (error) {
       console.error('Error in blood test background processor:', error);
     }
   }, 10000); // Check every 10 seconds
+
+  const shutdown = async (signal) => {
+    console.log(`${signal} received, shutting down gracefully...`);
+    clearInterval(bloodTestInterval);
+    httpServer.close(async () => {
+      try {
+        await mongoose.connection.close();
+        if (redisClient && redisClient.isOpen) {
+          await redisClient.quit();
+        }
+      } catch (err) {
+        console.error('Error during graceful shutdown:', err.message);
+      } finally {
+        process.exit(0);
+      }
+    });
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 };
 
 startServer();

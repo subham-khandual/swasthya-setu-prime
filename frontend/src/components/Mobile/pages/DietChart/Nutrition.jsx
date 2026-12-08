@@ -6,8 +6,7 @@ import {
   Leaf, Activity, Loader
 } from "lucide-react";
 import nutritionImage from "../../../assets/Swasthyasetu/nutrition.jpg"; // Ensure this path is correct
-
-const GROQ_API_KEY = process.env.REACT_APP_GROQ_API_KEY;
+import API_BASE_URL from "../../../../apiConfig";
 
 const Nutrition = () => {
   const [formData, setFormData] = useState({
@@ -80,11 +79,11 @@ Ensure accurate nutritional data, proper calorie distribution based on the goal 
     const userPrompt = `Age: ${formData.age}, Gender: ${formData.gender}, Weight: ${formData.weight}kg, Height: ${formData.height}cm, Diseases: ${formData.diseases || "None"}, Goal: ${formData.goal}, Preference: ${formData.dietPreference}, Language: ${formData.language}`;
 
     try {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
         method: "POST",
+        credentials: "include",
         headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${GROQ_API_KEY}`
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           model: "llama-3.3-70b-versatile",

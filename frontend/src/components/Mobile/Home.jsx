@@ -20,6 +20,10 @@ import {
   MessageCircle as Bot,
   Stethoscope,
   CreditCard,
+  Sparkles,
+  Activity,
+  Leaf,
+  Pill,
 } from "lucide-react";
 import doctor1 from "../assets/demodoctor/doctor1.jpg";
 import doctor2 from "../assets/demodoctor/doctor2.jpg";
@@ -52,12 +56,16 @@ const Home = () => {
           const userId = user.userId || user._id;
           if (!userId || userId === 'undefined') return;
           
-          const response = await axios.get(`${API_BASE_URL}/api/notifications/${userId}`);
+          const response = await axios.get(`${API_BASE_URL}/api/notifications/${userId}`, {
+            withCredentials: true,
+          });
           const unread = response.data.filter(n => !n.isRead).length;
           setUnreadCount(unread);
         }
       } catch (err) {
-        console.error("Error fetching unread count:", err);
+        if (err?.response?.status !== 401) {
+          console.error("Error fetching unread count:", err);
+        }
       }
     };
 
@@ -298,6 +306,42 @@ const Home = () => {
         title="Nutritionist"
         subtitle="Consult with diet experts"
         onClick={() => navigateTo("/nutritionists")}
+      />
+
+      <SectionCard
+        icon={<Sparkles />}
+        iconColor="#7C3AED"
+        backgroundColor="#8B5CF6"
+        title="Medical Spa"
+        subtitle="Clinical massages & wellness"
+        onClick={() => navigateTo("/medical-spa")}
+      />
+
+      <SectionCard
+        icon={<Activity />}
+        iconColor="#0284C7"
+        backgroundColor="#0EA5E9"
+        title="Physiotherapy"
+        subtitle="Mobility & pain recovery"
+        onClick={() => navigateTo("/physiotherapy")}
+      />
+
+      <SectionCard
+        icon={<Leaf />}
+        iconColor="#15803D"
+        backgroundColor="#22C55E"
+        title="AyurSetu Medicines"
+        subtitle="Ayurvedic herbs & remedies store"
+        onClick={() => navigateTo("/ayursetu-medicines")}
+      />
+
+      <SectionCard
+        icon={<Pill />}
+        iconColor="#0F766E"
+        backgroundColor="#14B8A6"
+        title="Online Medicine Store"
+        subtitle="Order verified medicines online"
+        onClick={() => navigateTo("/medicines")}
       />
     </div>
   );

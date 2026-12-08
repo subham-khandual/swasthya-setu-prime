@@ -9,8 +9,7 @@ import cardiologistImg from "../../assets/cardiologist.png";
 import neurologistImg from "../../assets/neurologist.png";
 import orthoImg from "../../assets/orthopedic_surgeon.png";
 import gyneImg from "../../assets/gynecologist.png";
-
-const GROQ_API_KEY = process.env.REACT_APP_GROQ_API_KEY;
+import API_BASE_URL from "../../apiConfig";
 
 const specialties = [
   { id: "General Physician", img: genPhysicianImg },
@@ -152,10 +151,10 @@ const VideoConsultation = () => {
     if (!forcedText) {
       setIsAiThinking(true);
       try {
-        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
           method: "POST",
+          credentials: "include",
           headers: {
-            "Authorization": `Bearer ${GROQ_API_KEY}`,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({

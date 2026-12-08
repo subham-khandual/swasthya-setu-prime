@@ -5,6 +5,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import Tesseract from 'tesseract.js';
 import * as pdfjsLib from 'pdfjs-dist/build/pdf';
 import styles from './MedicineTimeTable.module.css';
+import API_BASE_URL from '../../../../apiConfig';
 
 // Set the PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
@@ -79,10 +80,10 @@ const MedicineTimeTable = () => {
       toast.info("Analyzing prescription data...");
 
       // 2. Send the extracted text to Groq's super-fast TEXT model
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
         method: "POST",
+        credentials: "include",
         headers: {
-          "Authorization": `Bearer ${process.env.REACT_APP_GROQ_API_KEY}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({

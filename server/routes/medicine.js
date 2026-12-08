@@ -5,6 +5,14 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { analyzePrescription } = require('../utils/prescriptionAnalyzer');
+const { isAdmin } = require('../middleware/authMiddleware');
+
+const requireAuthenticated = (req, res, next) => {
+  if (req.session?.user || req.session?.doctor) {
+    return next();
+  }
+  return res.status(401).json({ error: 'Authentication required' });
+};
 
 // Ensure uploads directory exists
 const uploadDir = 'uploads/prescriptions/';
@@ -32,7 +40,7 @@ const upload = multer({
                    file.mimetype === 'application/msword' || 
                    file.mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     
-    if (extname || mimetype) {
+    if (extname && mimetype) {
       return cb(null, true);
     } else {
       cb(new Error('Only PDF and DOC files are allowed!'));
@@ -75,7 +83,7 @@ router.get('/:id', async (req, res) => {
 // @route   POST /api/medicines
 // @desc    Add a new medicine
 // @access  Admin Placeholder (You'll want to add actual auth middleware later)
-router.post('/', async (req, res) => {
+router.post('/', isAdmin, async (req, res) => {
   const { name, description, price, stock, imageUrl, category } = req.body;
 
   try {
@@ -99,7 +107,7 @@ router.post('/', async (req, res) => {
 // @route   PUT /api/medicines/:id
 // @desc    Update a medicine
 // @access  Admin Placeholder
-router.put('/:id', async (req, res) => {
+router.put('/:id', isAdmin, async (req, res) => {
   const { name, description, price, stock, imageUrl, category } = req.body;
 
   // Build medicine object
@@ -132,7 +140,7 @@ router.put('/:id', async (req, res) => {
 // @route   DELETE /api/medicines/:id
 // @desc    Delete a medicine
 // @access  Admin Placeholder
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', isAdmin, async (req, res) => {
   try {
     // Note: in mongoose 8+, use findByIdAndDelete or deleteOne
     const medicine = await Medicine.findByIdAndDelete(req.params.id);
@@ -154,7 +162,7 @@ router.delete('/:id', async (req, res) => {
 // @route   POST /api/medicines/scan-prescription
 // @desc    Scan a prescription and extract medicines (Mock)
 // @access  Public
-router.post('/scan-prescription', upload.single('prescription'), async (req, res) => {
+router.post('/scan-prescription', requireAuthenticated, upload.single('prescription'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Please upload a prescription file' });

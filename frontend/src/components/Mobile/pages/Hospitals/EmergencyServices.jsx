@@ -11,7 +11,16 @@ import Select from "react-select";
 import hospitalData from "../../../assets/Data/Hospitallist.json";
 import styles from "./Hospital.module.css";
 
-const PATIENT_ID = "67ccc44c671f5aa635f458e1";
+const getLoggedInPatientId = () => {
+  try {
+    const userStr = localStorage.getItem('user');
+    const user = userStr ? JSON.parse(userStr) : null;
+    return user?.userId || user?._id || null;
+  } catch {
+    return null;
+  }
+};
+const PATIENT_ID = getLoggedInPatientId();
 const DEFAULT_LOCATION = [20.2961, 85.8245];
 
 delete L.Icon.Default.prototype._getIconUrl;

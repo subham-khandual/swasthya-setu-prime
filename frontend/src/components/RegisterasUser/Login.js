@@ -1,25 +1,40 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { useAuth } from '../../context/AuthContext';
 import { FaGoogle } from 'react-icons/fa';
+import { Eye, EyeOff, Lock, LogIn, Mail, User } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import API_BASE_URL from '../../apiConfig';
+import userLoginImg from '../../assets/landing-care-followup.png';
+import { isValidGmail } from '../../utils/validation';
+import '../Screens/LiquidAuth.css';
 
 function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login, googleSignIn, resetPassword, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from || '/dashboard';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
-    if (!email.endsWith('@gmail.com')) {
-      toast.error('Please use a valid @gmail.com address.');
+    if (!isValidGmail(email)) {
+      const msg = 'Please enter a valid @gmail.com email address.';
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (!password || password.length > 128) {
+      const msg = 'Please enter a valid password.';
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -27,18 +42,14 @@ function Login() {
     try {
       await login(email, password);
 
-      // Sync with backend session
       const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
       });
 
       if (response.ok) {
-        // Fetch full user profile from backend to get userType
         const userRes = await fetch(`${API_BASE_URL}/api/auth/user`, {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
@@ -48,8 +59,9 @@ function Login() {
         if (userRes.ok) {
           const userData = await userRes.json();
           if (userData.userType === 'admin') {
-            toast.error('Access Denied: Admin accounts must use the Admin Login page.');
-            setError('Access Denied: Admin accounts must use the Admin Login page.');
+            const msg = 'Access Denied: Admin accounts must use the Admin Login page.';
+            setError(msg);
+            toast.error(msg);
             await logout();
             return;
           }
@@ -61,40 +73,41 @@ function Login() {
         }
 
         toast.success('Login successful!');
-        navigate('/dashboard');
+        navigate(redirectTo, { replace: true });
       } else {
         const data = await response.json();
-        toast.error(data.error || 'Backend session sync failed!');
+        const msg = data.error || 'Backend session sync failed!';
+        setError(msg);
+        toast.error(msg);
+        await logout();
       }
     } catch (err) {
-      setError(err.message || 'Login failed!');
-      toast.error(err.message || 'Login failed!');
+      const msg = err.message || 'Login failed!';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
 
   const handleGoogleSignIn = async () => {
+    setError('');
+    setLoading(true);
     try {
       const result = await googleSignIn();
       const user = result.user;
-
       const idToken = await user.getIdToken();
 
-      // Sync with backend session
       const response = await fetch(`${API_BASE_URL}/api/auth/google-sync`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ idToken }),
       });
 
       if (response.ok) {
         const syncData = await response.json();
-        
-        // Fetch profile to get user details
+
         const userRes = await fetch(`${API_BASE_URL}/api/auth/user`, {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
@@ -104,8 +117,9 @@ function Login() {
         if (userRes.ok) {
           const userData = await userRes.json();
           if (userData.userType === 'admin') {
-            toast.error('Access Denied: Admin accounts must use the Admin Login page.');
-            setError('Access Denied: Admin accounts must use the Admin Login page.');
+            const msg = 'Access Denied: Admin accounts must use the Admin Login page.';
+            setError(msg);
+            toast.error(msg);
             await logout();
             return;
           }
@@ -121,105 +135,146 @@ function Login() {
           navigate('/select-role');
         } else {
           toast.success('Google Login successful!');
-          navigate('/dashboard');
+          navigate(redirectTo, { replace: true });
         }
       } else {
         const data = await response.json();
-        toast.error(data.error || 'Backend session sync failed!');
+        const msg = data.error || 'Backend session sync failed!';
+        setError(msg);
+        toast.error(msg);
+        await logout();
       }
     } catch (err) {
-      if (err.message && (err.message.includes('storage-partitioned') || err.message.includes('missing initial state') || err.message.includes('popup-closed-by-user'))) {
-        const webViewError = 'Google Sign-In is restricted in this mobile view. Please use Email/Password to login.';
+      if (
+        err.message &&
+        (err.message.includes('storage-partitioned') ||
+          err.message.includes('missing initial state') ||
+          err.message.includes('popup-closed-by-user'))
+      ) {
+        const webViewError = 'Google Sign-In is restricted in this view. Please use Email/Password to login.';
         setError(webViewError);
         toast.error(webViewError);
       } else {
-        setError(err.message || 'Google Login failed!');
-        toast.error(err.message || 'Google Login failed!');
+        const msg = err.message || 'Google Login failed!';
+        setError(msg);
+        toast.error(msg);
       }
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleForgotPassword = async () => {
-    if (!email) {
-      return toast.warn('Please enter your email first.');
+    if (!email.trim()) {
+      toast.warn('Please enter your email first.');
+      return;
     }
     try {
-      await resetPassword(email);
-      toast.info('Password reset email sent!');
+      await resetPassword(email.trim());
+      toast.success('Password reset link sent to your email!');
     } catch (err) {
       toast.error(err.message || 'Failed to send reset email.');
     }
   };
 
   return (
-    <div className="container mt-5">
-      <div className="row justify-content-center">
-        <div className="col-md-6 col-sm-8 col-12">
-          <h2 className="text-center mb-4 animated fadeIn" style={{ color: '#1b558b' }}>Login as user</h2>
+    <div className="liquid-auth-page">
+      <div className="liquid-auth-stage">
+        <span className="liquid-splash liquid-splash-left" aria-hidden="true" />
+        <span className="liquid-splash liquid-splash-right" aria-hidden="true" />
+        <span className="liquid-drop liquid-drop-1" aria-hidden="true" />
+        <span className="liquid-drop liquid-drop-2" aria-hidden="true" />
+        <span className="liquid-drop liquid-drop-3" aria-hidden="true" />
+        <span className="liquid-drop liquid-drop-4" aria-hidden="true" />
 
-          {error && <div className="alert alert-danger">{error}</div>}
+        <div className="liquid-auth-card">
+          <div className="liquid-auth-orb" aria-hidden="true">
+            <User size={32} strokeWidth={2.2} />
+          </div>
 
-          <form onSubmit={handleSubmit} className="card shadow-lg p-4 card-animate">
-            <div className="form-group mb-3">
-              <label htmlFor="email" className="text-primary">Email address</label>
+          <div className="liquid-auth-head">
+            <h2>User Login</h2>
+            <p>Welcome Back! Please login to continue.</p>
+          </div>
+
+          <div className="liquid-role-tabs" role="navigation" aria-label="Login role switcher">
+            <Link to="/login-as-user" className="is-active">User</Link>
+            <Link to="/login-as-doctor">Doctor</Link>
+            <Link to="/login-as-admin">Admin</Link>
+          </div>
+
+          {error && <div className="liquid-auth-error">{error}</div>}
+
+          <form onSubmit={handleSubmit}>
+            <div className="liquid-input-wrap">
+              <Mail size={17} />
               <input
                 type="email"
-                className="form-control"
                 id="email"
+                placeholder="Email (@gmail.com)"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
-            <div className="form-group mb-3">
-              <label htmlFor="password" className="text-primary">Password</label>
+
+            <div className="liquid-input-wrap">
+              <Lock size={17} />
               <input
-                type="password"
-                className="form-control"
+                type={showPassword ? 'text' : 'password'}
                 id="password"
+                placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
-            </div>
-            <button
-              disabled={loading}
-              type="submit"
-              className="btn w-100 btn-primary btn-animate mb-3"
-              style={{ backgroundColor: '#1b558b' }}
-            >
-              {loading ? 'Logging in...' : 'Login'}
-            </button>
-
-            <div className="text-center mb-3 mt-3">
-              <span className="text-muted">OR</span>
+              <button
+                type="button"
+                className="liquid-eye-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              className="btn w-100 btn-outline-danger d-flex align-items-center justify-content-center gap-2"
-            >
-              <FaGoogle /> Sign in with Google
+            <button disabled={loading} type="submit" className="liquid-btn-primary">
+              <LogIn size={17} />
+              <span>{loading ? 'Logging in...' : 'Login'}</span>
             </button>
+
+            <div className="liquid-auth-links">
+              <button type="button" onClick={handleForgotPassword}>
+                Forgot Password?
+              </button>
+              <Link to="/register-as-user">Create Account</Link>
+            </div>
           </form>
 
-          <div className="text-center mt-3">
-            <button
-              onClick={handleForgotPassword}
-              className="btn btn-link text-primary p-0"
-              style={{ textDecoration: 'none' }}
-            >
-              Forgot Password?
-            </button>
+          <div className="liquid-divider">
+            <span>Or Login With</span>
           </div>
 
-          <p className="text-center mt-3">
-            Don't have an account? <Link to="/register-as-user" className="text-primary">Register here</Link>
-          </p>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={handleGoogleSignIn}
+            className="liquid-btn-google"
+          >
+            <FaGoogle size={18} color="#ea4335" />
+            <span>Continue with Google</span>
+          </button>
+
+          <div className="liquid-auth-visual">
+            <img src={userLoginImg} alt="Swasthya Setu Patient Care" loading="lazy" decoding="async" />
+          </div>
+
+          <div className="liquid-auth-footer-note">
+            <Link to="/">Back to Home</Link>
+          </div>
         </div>
       </div>
-      <ToastContainer />
+      <ToastContainer position="top-center" autoClose={3000} />
     </div>
   );
 }

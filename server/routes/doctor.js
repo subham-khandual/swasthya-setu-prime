@@ -2,7 +2,16 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const Doctor = require('../models/Doctor');
+const User = require('../models/User');
 const { isAdmin } = require('../middleware/authMiddleware');
+const regenerateSession = require('../utils/regenerateSession');
+const {
+  asCleanString,
+  isValidGmail,
+  isStrongPassword,
+  isValidIndianPhone,
+  isValidName,
+} = require('../../security/validateInput');
 
 router.post("/doctor-registration", async (req, res) => {
   try {
@@ -13,15 +22,38 @@ router.post("/doctor-registration", async (req, res) => {
       return res.status(400).json({ message: "All fields are required" });
     }
 
-    if (await Doctor.findOne({ email })) {
-      return res.status(400).json({ message: "Doctor already exists" });
+    const cleanName = asCleanString(name, 60);
+    const cleanEmail = asCleanString(email, 120);
+    if (!cleanName || !isValidName(cleanName)) {
+      return res.status(400).json({ message: "Doctor name must be 2 to 60 letters and spaces only" });
+    }
+    if (!cleanEmail || !isValidGmail(cleanEmail)) {
+      return res.status(400).json({ message: "Valid @gmail.com email is required" });
+    }
+    if (!isStrongPassword(password)) {
+      return res.status(400).json({
+        message: "Password must be 8-128 chars with uppercase, lowercase, number, and special character (@$!%*?&)",
+      });
+    }
+    if (!isValidIndianPhone(contact)) {
+      return res.status(400).json({ message: "Phone number must be 10 digits starting with 6, 7, 8, or 9" });
+    }
+
+    const normalizedEmail = cleanEmail.toLowerCase();
+    if (await User.findOne({ email: normalizedEmail })) {
+      return res.status(409).json({
+        message: "This email is already used by a User account. Doctors must register with a different email.",
+      });
+    }
+    if (await Doctor.findOne({ email: normalizedEmail })) {
+      return res.status(400).json({ message: "Registration failed. Please check your details or sign in." });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const newDoctor = new Doctor({
-      name,
-      email,
+      name: String(name).trim(),
+      email: normalizedEmail,
       password: hashedPassword,
       specialization,
       contact,
@@ -29,9 +61,6 @@ router.post("/doctor-registration", async (req, res) => {
       currenthospital: currentHospital,
       address,
     });
-
-    console.log(newDoctor);
-
 
     await newDoctor.save();
     res.status(201).json({ message: "Doctor registered successfully" });
@@ -44,7 +73,19 @@ router.post("/doctor-registration", async (req, res) => {
 router.post("/doctor-login", async (req, res) => {
   const { email, password } = req.body;
   try {
-    const doctor = await Doctor.findOne({ email });
+    const cleanEmail = asCleanString(email, 120);
+    if (!cleanEmail || !isValidGmail(cleanEmail) || typeof password !== 'string' || !password || password.length > 128) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+    const normalizedEmail = cleanEmail.toLowerCase();
+
+    if (await User.findOne({ email: normalizedEmail })) {
+      return res.status(403).json({
+        error: "This email is already registered as a User account and cannot log in as a Doctor.",
+      });
+    }
+
+    const doctor = await Doctor.findOne({ email: normalizedEmail });
     if (!doctor) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
@@ -54,14 +95,14 @@ router.post("/doctor-login", async (req, res) => {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    req.session.doctor = {
+    await regenerateSession(req, 'doctor', {
       id: doctor._id,
       name: doctor.name,
       email: doctor.email,
       specialization: doctor.specialization,
-    };
+    });
 
-    res.status(200).json({ message: "Login successful", doctor: req.session.doctor });
+    res.status(200).json({ message: "Login successful" });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Server error" });

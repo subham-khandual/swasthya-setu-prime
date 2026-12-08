@@ -15,6 +15,7 @@ import JsBarcode from "jsbarcode";
 import logo from "../../../assets/SwasthyaSetuLogo.png";
 import axios from "axios";
 import { useNotifications } from "../../../../context/NotificationContext";
+import escapeHtml from "../../../../utils/escapeHtml";
 
 // Department Images
 import genPhysicianImg from "../../../../assets/general_physician.png";
@@ -24,7 +25,7 @@ import neurologistImg from "../../../../assets/neurologist.png";
 import orthoImg from "../../../../assets/orthopedic_surgeon.png";
 import gyneImg from "../../../../assets/gynecologist.png";
 
-const GROQ_API_KEY = process.env.REACT_APP_GROQ_API_KEY;
+const GROQ_API_KEY_REMOVED = true; // Handled securely by backend /api/ai/chat
 
 // Leaflet icon setup
 delete L.Icon.Default.prototype._getIconUrl;
@@ -211,9 +212,10 @@ const Doctors = () => {
     }
     setIsAiLoading(true);
     try {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${GROQ_API_KEY}` },
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           model: "llama-3.3-70b-versatile",
           messages: [{ 
@@ -346,16 +348,17 @@ const Doctors = () => {
 
   const downloadPrescription = (booking) => {
     const rxItems = getPrescriptionDetails(booking.specialty);
-    const rxListHtml = rxItems.map(item => `<li>${item}</li>`).join("");
+    const rxListHtml = rxItems.map(item => `<li>${escapeHtml(item)}</li>`).join("");
+    const safeBooking = Object.fromEntries(Object.entries(booking).map(([key, value]) => [key, escapeHtml(value)]));
 
     const wrapper = document.createElement("div");
     wrapper.innerHTML = `
       <div style="padding: 30px; font-family: Arial, sans-serif;">
         <h1 style="color: #27ae60; text-align: center;">Swasthya Setu Digital Prescription</h1>
         <hr/>
-        <p><strong>Doctor:</strong> ${booking.doctorName} (${booking.specialty})</p>
-        <p><strong>Patient:</strong> ${booking.patientName}</p>
-        <p><strong>Date:</strong> ${booking.appointmentDate}</p>
+        <p><strong>Doctor:</strong> ${safeBooking.doctorName} (${safeBooking.specialty})</p>
+        <p><strong>Patient:</strong> ${safeBooking.patientName}</p>
+        <p><strong>Date:</strong> ${safeBooking.appointmentDate}</p>
         <br/>
         <h3>Rx:</h3>
         <ul>
@@ -365,7 +368,8 @@ const Doctors = () => {
         <p style="color: gray; text-align: center; font-size: 12px;">Digitally signed via Swasthya Setu Platform</p>
       </div>
     `;
-    html2pdf().from(wrapper).save(`Prescription_${booking.bookingId}.pdf`);
+    const safeFileId = String(booking.bookingId || 'prescription').replace(/[^a-zA-Z0-9_-]/g, '_');
+    html2pdf().from(wrapper).save(`Prescription_${safeFileId}.pdf`);
   };
 
   return (

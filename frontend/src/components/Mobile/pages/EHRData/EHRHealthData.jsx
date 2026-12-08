@@ -4,6 +4,7 @@ import axios from "axios";
 import styles from "./EHRData.module.css";
 import html2pdf from "html2pdf.js";
 import logo from "../../../assets/SwasthyaSetuLogo.png";
+import escapeHtml from "../../../../utils/escapeHtml";
 
 const EHRHealthData = ({ patientId }) => {
   const getResolvedPatientId = () => {
@@ -13,9 +14,9 @@ const EHRHealthData = ({ patientId }) => {
 
       const userStr = localStorage.getItem('user');
       const user = userStr ? JSON.parse(userStr) : null;
-      return user?.userId || user?._id || patientId || "67ccc44c671f5aa635f458e1";
+      return user?.userId || user?._id || patientId || null;
     } catch (e) {
-      return patientId || "67ccc44c671f5aa635f458e1";
+      return patientId || null;
     }
   };
   const resolvedPatientId = getResolvedPatientId();
@@ -46,6 +47,9 @@ const EHRHealthData = ({ patientId }) => {
 
     if (resolvedPatientId) {
       fetchPatientData();
+    } else {
+      setError("Please log in to view your EHR health data.");
+      setLoading(false);
     }
   }, [resolvedPatientId]);
 
@@ -141,92 +145,96 @@ const EHRHealthData = ({ patientId }) => {
     wrapper.style.fontFamily = "Arial, sans-serif";
     wrapper.style.color = "#000000"; // Black text for professionalism
     wrapper.style.lineHeight = "1.4";
+    const safePatientData = Object.fromEntries(Object.entries(patientData).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? value.map(escapeHtml) : escapeHtml(value),
+    ]));
     wrapper.innerHTML = `
       <div style="display: flex; align-items: center; margin-bottom: 20px;">
         <img src="${logo}" alt="Swasthya Setu Logo" style="width: 80px; height: auto; margin-right: 15px;" />
         <h1 style="font-size: 28px; font-weight: bold; color: #000000; margin: 0;">Swasthya Setu</h1>
       </div>
       <div style="margin-bottom: 20px;">
-        <p style="font-size: 14px; font-weight: bold; margin: 2px 0;">Name: ${patientData.name}</p>
-        <p style="font-size: 14px; font-weight: bold; margin: 2px 0;">Age: ${calculateAge(patientData.dob)}</p>
-        <p style="font-size: 14px; font-weight: bold; margin: 2px 0;">Gender: ${patientData.gender}</p>
-        <p style="font-size: 14px; font-weight: bold; margin: 2px 0;">Address: ${patientData.address || "N/A"}</p>
+        <p style="font-size: 14px; font-weight: bold; margin: 2px 0;">Name: ${safePatientData.name}</p>
+        <p style="font-size: 14px; font-weight: bold; margin: 2px 0;">Age: ${calculateAge(safePatientData.dob)}</p>
+        <p style="font-size: 14px; font-weight: bold; margin: 2px 0;">Gender: ${safePatientData.gender}</p>
+        <p style="font-size: 14px; font-weight: bold; margin: 2px 0;">Address: ${safePatientData.address || "N/A"}</p>
         <p style="font-size: 14px; font-weight: bold; margin: 2px 0;">Date: ${currentDate}</p>
       </div>
       <hr style="border: 1px solid #000000; margin: 20px 0;" />
       <div style="font-size: 12px;">
         <h2 style="font-size: 18px; font-weight: bold; color: #000000; margin-bottom: 10px;">Patient Health Report</h2>
         <p style="margin-bottom: 10px;">
-          <strong>Patient Overview:</strong> ${patientData.name}, a ${patientData.gender.toLowerCase()}, born on ${formatDate(patientData.dob)} (Age: ${calculateAge(patientData.dob)}), with blood group ${patientData.bloodType}. 
-          Current vitals include weight: ${patientData.weight} kg, height: ${patientData.height} cm, blood pressure: ${patientData.bloodPressure || "Not recorded"}.
-          Total blood donations: ${patientData.totalDonations || 0}, with the last donation on ${formatDate(patientData.lastDonationDate)}. 
-          Eligibility for donation: ${patientData.eligibleForDonation ? "Yes" : "No"}.
+          <strong>Patient Overview:</strong> ${safePatientData.name}, a ${safePatientData.gender.toLowerCase()}, born on ${formatDate(safePatientData.dob)} (Age: ${calculateAge(safePatientData.dob)}), with blood group ${safePatientData.bloodType}. 
+          Current vitals include weight: ${safePatientData.weight} kg, height: ${safePatientData.height} cm, blood pressure: ${safePatientData.bloodPressure || "Not recorded"}.
+          Total blood donations: ${safePatientData.totalDonations || 0}, with the last donation on ${formatDate(safePatientData.lastDonationDate)}. 
+          Eligibility for donation: ${safePatientData.eligibleForDonation ? "Yes" : "No"}.
         </p>
         ${
-          patientData.chronicConditions?.length > 0 || patientData.familyHistory?.length > 0
+          safePatientData.chronicConditions?.length > 0 || safePatientData.familyHistory?.length > 0
             ? `
               <p style="margin-bottom: 10px;">
                 <strong>Medical History:</strong> 
-                ${patientData.chronicConditions?.length > 0 ? `Chronic conditions: ${patientData.chronicConditions.join(", ")}.` : ""}
-                ${patientData.familyHistory?.length > 0 ? `Family history: ${patientData.familyHistory.join(", ")}.` : ""}
+                ${safePatientData.chronicConditions?.length > 0 ? `Chronic conditions: ${safePatientData.chronicConditions.join(", ")}.` : ""}
+                ${safePatientData.familyHistory?.length > 0 ? `Family history: ${safePatientData.familyHistory.join(", ")}.` : ""}
               </p>
             `
             : ""
         }
         <p style="margin-bottom: 10px;">
           <strong>Surgical & Allergy Profile:</strong> 
-          ${patientData.surgeries ? `Previous surgeries: Yes (${patientData.surgeryDetails || "Details not specified"}).` : "No previous surgeries."}
-          ${patientData.medicationAllergies?.length > 0 ? `Medication allergies: ${patientData.medicationAllergies.join(", ")}.` : "No known medication allergies."}
+          ${safePatientData.surgeries ? `Previous surgeries: Yes (${safePatientData.surgeryDetails || "Details not specified"}).` : "No previous surgeries."}
+          ${safePatientData.medicationAllergies?.length > 0 ? `Medication allergies: ${safePatientData.medicationAllergies.join(", ")}.` : "No known medication allergies."}
         </p>
         <p style="margin-bottom: 10px;">
           <strong>Medication & Therapy:</strong> 
-          ${patientData.currentMeds ? `Currently on medications: ${patientData.medsList?.length > 0 ? patientData.medsList.join(", ") : "Not specified"}.` : "No current medications."}
-          ${patientData.pastMeds ? `Past medications: ${patientData.pastMeds}.` : ""}
-          ${patientData.ongoingTherapies?.length > 0 ? `Ongoing therapies: ${patientData.ongoingTherapies.join(", ")}.` : ""}
+          ${safePatientData.currentMeds ? `Currently on medications: ${safePatientData.medsList?.length > 0 ? safePatientData.medsList.join(", ") : "Not specified"}.` : "No current medications."}
+          ${safePatientData.pastMeds ? `Past medications: ${safePatientData.pastMeds}.` : ""}
+          ${safePatientData.ongoingTherapies?.length > 0 ? `Ongoing therapies: ${safePatientData.ongoingTherapies.join(", ")}.` : ""}
         </p>
         <p style="margin-bottom: 10px;">
           <strong>Lifestyle Factors:</strong> 
-          Smoking: ${patientData.smokingStatus || "Not specified"}.
-          Exercise: ${patientData.exerciseFrequency || "Not specified"}.
-          Sleep: ${patientData.sleepHours || "Not specified"} hours/day.
-          Diet: ${patientData.dietType?.length > 0 ? patientData.dietType.join(", ") : "Not specified"}.
-          Alcohol: ${patientData.alcoholConsumption || "Not specified"}.
+          Smoking: ${safePatientData.smokingStatus || "Not specified"}.
+          Exercise: ${safePatientData.exerciseFrequency || "Not specified"}.
+          Sleep: ${safePatientData.sleepHours || "Not specified"} hours/day.
+          Diet: ${safePatientData.dietType?.length > 0 ? safePatientData.dietType.join(", ") : "Not specified"}.
+          Alcohol: ${safePatientData.alcoholConsumption || "Not specified"}.
         </p>
         <p style="margin-bottom: 10px;">
           <strong>Clinical Observations:</strong> 
-          Primary symptoms: ${patientData.primarySymptoms || "None reported"}.
-          Initial diagnosis: ${patientData.initialDiagnosis || "None"}.
-          ${patientData.followUpRequired ? `Follow-up scheduled on: ${formatDate(patientData.followUpDate)}.` : "No follow-up required."}
+          Primary symptoms: ${safePatientData.primarySymptoms || "None reported"}.
+          Initial diagnosis: ${safePatientData.initialDiagnosis || "None"}.
+          ${safePatientData.followUpRequired ? `Follow-up scheduled on: ${formatDate(safePatientData.followUpDate)}.` : "No follow-up required."}
         </p>
         <p style="margin-bottom: 10px;">
           <strong>Immunization Record:</strong> 
-          Polio vaccine: ${patientData.polioVaccine ? "Yes" : "No"}.
-          Last tetanus shot: ${formatDate(patientData.tetanusShot)}.
-          COVID-19 vaccine: ${patientData.covidVaccine || "Not specified"}.
-          Booster: ${patientData.covidBooster ? "Yes" : "No"}.
+          Polio vaccine: ${safePatientData.polioVaccine ? "Yes" : "No"}.
+          Last tetanus shot: ${formatDate(safePatientData.tetanusShot)}.
+          COVID-19 vaccine: ${safePatientData.covidVaccine || "Not specified"}.
+          Booster: ${safePatientData.covidBooster ? "Yes" : "No"}.
         </p>
         ${
-          patientData.bloodReport || patientData.imagingReport
+          safePatientData.bloodReport || safePatientData.imagingReport
             ? `
               <p style="margin-bottom: 10px;">
                 <strong>Lab & Imaging Results:</strong> 
-                ${patientData.bloodReport ? "Blood test results available." : ""}
-                ${patientData.imagingReport ? "Imaging reports available." : ""}
-                ${patientData.geneticOrBiopsyTest ? "Genetic/Biopsy test conducted." : ""}
+                ${safePatientData.bloodReport ? "Blood test results available." : ""}
+                ${safePatientData.imagingReport ? "Imaging reports available." : ""}
+                ${safePatientData.geneticOrBiopsyTest ? "Genetic/Biopsy test conducted." : ""}
               </p>
             `
             : ""
         }
         <h2 style="font-size: 18px; font-weight: bold; color: #000000; margin: 20px 0 10px;">AI-Powered Insights</h2>
         <p style="margin-bottom: 10px;">
-          <strong>Health Trends:</strong> ${aiInsights?.healthTrends || "Not available"}.
+          <strong>Health Trends:</strong> ${escapeHtml(aiInsights?.healthTrends || "Not available")}.
         </p>
         <p style="margin-bottom: 10px;">
-          <strong>Treatment Progress:</strong> ${aiInsights?.treatmentProgress || "Not available"}.
+          <strong>Treatment Progress:</strong> ${escapeHtml(aiInsights?.treatmentProgress || "Not available")}.
         </p>
         <p style="margin-bottom: 10px;">
           <strong>Recommendations:</strong> 
-          ${aiInsights?.recommendations?.length > 0 ? aiInsights.recommendations.join(" ") : "No specific recommendations at this time."}
+          ${aiInsights?.recommendations?.length > 0 ? aiInsights.recommendations.map(escapeHtml).join(" ") : "No specific recommendations at this time."}
         </p>
       </div>
       <hr style="border: 1px solid #000000; margin: 20px 0;" />

@@ -8,7 +8,8 @@ import {
     signInWithPopup,
     updateProfile
 } from 'firebase/auth';
-import { auth, googleProvider } from '../firebase';
+import { getFirebaseClient } from '../firebase';
+import API_BASE_URL from '../apiConfig';
 
 const AuthContext = createContext();
 
@@ -18,44 +19,91 @@ export function useAuth() {
 
 export function AuthProvider({ children }) {
     const [currentUser, setCurrentUser] = useState(null);
+    const [hasBackendSession, setHasBackendSession] = useState(() => Boolean(localStorage.getItem('user')));
     const [loading, setLoading] = useState(true);
 
-    function signup(email, password, displayName) {
-        return createUserWithEmailAndPassword(auth, email, password).then((userCredential) => {
-            if (displayName) {
-                return updateProfile(userCredential.user, { displayName });
-            }
-            return userCredential;
-        });
+    async function signup(email, password, displayName) {
+        const { auth } = await getFirebaseClient();
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        if (displayName) {
+            await updateProfile(userCredential.user, { displayName });
+        }
+        return userCredential;
     }
 
-    function login(email, password) {
+    async function login(email, password) {
+        const { auth } = await getFirebaseClient();
         return signInWithEmailAndPassword(auth, email, password);
     }
 
-    function logout() {
+    async function logout() {
+        localStorage.removeItem('user');
+        setHasBackendSession(false);
+        const { auth } = await getFirebaseClient();
         return signOut(auth);
     }
 
-    function resetPassword(email) {
+    async function resetPassword(email) {
+        const { auth } = await getFirebaseClient();
         return sendPasswordResetEmail(auth, email);
     }
 
-    function googleSignIn() {
+    async function googleSignIn() {
+        const { auth, googleProvider } = await getFirebaseClient();
         return signInWithPopup(auth, googleProvider);
     }
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
-            setCurrentUser(user);
-            setLoading(false);
-        });
+        let active = true;
+        let unsubscribe = () => {};
+        getFirebaseClient()
+            .then(({ auth }) => {
+                if (!active) return;
+                unsubscribe = onAuthStateChanged(auth, (user) => {
+                    setCurrentUser(user);
+                    setLoading(false);
+                });
+            })
+            .catch((err) => {
+                console.error('Firebase client init error:', err);
+                if (active) setLoading(false);
+            });
 
-        return unsubscribe;
+        return () => {
+            active = false;
+            unsubscribe();
+        };
     }, []);
+
+    useEffect(() => {
+        if (!currentUser || !localStorage.getItem('user')) {
+            setHasBackendSession(false);
+            return undefined;
+        }
+        let active = true;
+        fetch(`${API_BASE_URL}/api/auth/user`, { credentials: 'include' })
+            .then((res) => (res.ok ? res.json() : { authenticated: false }))
+            .then((data) => {
+                if (!active) return;
+                if (data && data.authenticated !== false) {
+                    setHasBackendSession(true);
+                } else {
+                    localStorage.removeItem('user');
+                    setHasBackendSession(false);
+                }
+            })
+            .catch(() => {
+                if (active) setHasBackendSession(Boolean(localStorage.getItem('user')));
+            });
+        return () => {
+            active = false;
+        };
+    }, [currentUser]);
 
     const value = {
         currentUser,
+        hasBackendSession,
+        isAuthenticated: Boolean(currentUser && (hasBackendSession || localStorage.getItem('user'))),
         signup,
         login,
         logout,

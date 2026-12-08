@@ -1,6 +1,7 @@
 import React from 'react';
 import { Route, BrowserRouter as Router, Routes } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
+import GuestReadOnlyRoute from './GuestReadOnlyRoute';
 const { Suspense, lazy } = React;
 
 const ChatBot = lazy(() => import('./Chat/Chatbot'));
@@ -44,6 +45,7 @@ const AllMedicineStore = lazy(() => import('./Mobile/pages/MedicineStore/AllMedi
 const Medicine = lazy(() => import('./Mobile/pages/MedicineStore/Medicine'));
 const MedicineAll = lazy(() => import('./Mobile/pages/MedicineStore/MedicineAll'));
 const MedicineStorePage = lazy(() => import('./Medicines/MedicineStore'));
+const AyurSetuMedicinesPage = lazy(() => import('./Medicines/AyurSetuMedicines'));
 const CartPage = lazy(() => import('./Medicines/CartPage'));
 const Checkout = lazy(() => import('./Medicines/Checkout'));
 const OrderConfirmation = lazy(() => import('./Medicines/OrderConfirmation'));
@@ -71,9 +73,13 @@ const NutritionistAppointments = lazy(() => import('./Mobile/pages/Nutritionists
 const EHRManagement = lazy(() => import('./AdminDashboard/EHRManagement'));
 const MedicalHistory = lazy(() => import('./Mobile/pages/EHRData/MedicineHistory'));
 const PublicTracker = lazy(() => import('./Public/PublicTracker'));
+const LandingPage = lazy(() => import('./Screens/PublicLandingPage'));
+const PublicTopicPage = lazy(() => import('./Screens/PublicTopicPage'));
 
 // Helper to wrap protected routes
 const P = ({ children }) => <ProtectedRoute>{children}</ProtectedRoute>;
+// Helper to wrap browseable guest-viewable routes (read-only until login)
+const G = ({ children }) => <GuestReadOnlyRoute>{children}</GuestReadOnlyRoute>;
 
 function RoutesOfThePage() {
     return (
@@ -88,8 +94,18 @@ function RoutesOfThePage() {
                 }>
                 <Routes>
                     {/* Public routes - no login required */}
-                    <Route path='/Landingpage' element={<><Header /><Dashboard /></>} />
-                    <Route path='/' element={<><Header /><Authpage /></>} />
+                    <Route path='/' element={<LandingPage />} />
+                    <Route path='/services' element={<PublicTopicPage pageKey="services" />} />
+                    <Route path='/find-doctors' element={<PublicTopicPage pageKey="doctors" />} />
+                    <Route path='/physiotherapy' element={<PublicTopicPage pageKey="physiotherapy" />} />
+                    <Route path='/medical-spa' element={<PublicTopicPage pageKey="medicalSpa" />} />
+                    <Route path='/ayursetu' element={<PublicTopicPage pageKey="ayurveda" />} />
+                    <Route path='/ayurveda' element={<PublicTopicPage pageKey="ayurveda" />} />
+                    <Route path='/medicines-info' element={<PublicTopicPage pageKey="medicines" />} />
+                    <Route path='/blood-bank-info' element={<PublicTopicPage pageKey="bloodBank" />} />
+                    <Route path='/about-us' element={<PublicTopicPage pageKey="about" />} />
+                    <Route path='/choose-account' element={<><Header /><Authpage /></>} />
+                    <Route path='/register' element={<><Header /><Authpage /></>} />
                     <Route path="/login-as-user" element={<><Header /><Login /></>} />
                     <Route path="/register-as-user" element={<><Header /><Register /></>} />
                     <Route path="/select-role" element={<><Header /><RoleSelection /></>} />
@@ -101,14 +117,16 @@ function RoutesOfThePage() {
                     <Route path='/Welcome' element={<><Welcome /></>} />
                     <Route path='/track/:token' element={<PublicTracker />} />
 
-                    {/* Protected routes - login required */}
+                    {/* Guest-viewable routes - browse allowed, actions require login */}
+                    <Route path='/Landingpage' element={<G><><Header /><Dashboard /></></G>} />
                     <Route path="/admin-dashboard" element={<P><AdminDashboard /></P>} />
-                    <Route path="/dashboard" element={<P><><Header /><Dashboard /></></P>} />
-                    <Route path="/blood-donation" element={<P><><BloodDonateReceive /><NavBar /></></P>} />
-                    <Route path="/blood-donation-check" element={<P><><Header /><FetchDonors /></></P>} />
-                    <Route path="/accident-detection" element={<P><><Header /><AccidentDetection /></></P>} />
-                    <Route path='/blood-request-check' element={<P><><Header /><FetchRequest /></></P>} />
-                    <Route path="/map" element={<P><><Header /><MedicineStore /></></P>} />
+                    <Route path="/dashboard" element={<G><><Header /><Dashboard /></></G>} />
+                    <Route path="/blood-donation" element={<G><><BloodDonateReceive /><NavBar /></></G>} />
+                    <Route path="/blood-bank" element={<G><><BloodDonateReceive /><NavBar /></></G>} />
+                    <Route path="/blood-donation-check" element={<G><><Header /><FetchDonors /></></G>} />
+                    <Route path="/accident-detection" element={<G><><Header /><AccidentDetection /></></G>} />
+                    <Route path='/blood-request-check' element={<G><><Header /><FetchRequest /></></G>} />
+                    <Route path="/map" element={<G><><Header /><MedicineStore /></></G>} />
 
                     {/* Doctor page routes */}
                     <Route path='/blood-donations-dr-page' element={<P><><Doctorheader /><DrBloodDonation /></></P>} />
@@ -117,7 +135,7 @@ function RoutesOfThePage() {
 
                     {/* Patient Data */}
                     <Route path='/PatientsData' element={<P><><Header /><PatientsData /></></P>} />
-                    <Route path='/Patient' element={<P><><Header /><PatientProfile patientId="67c35f1c8b405ef1defec414" /></></P>} />
+                    <Route path='/Patient' element={<P><><Header /><PatientProfile /></></P>} />
                     <Route
                         path='/doctor-screen'
                         element={
@@ -132,46 +150,47 @@ function RoutesOfThePage() {
                         }
                     />
                     <Route path='/DoctorsData' element={<P><><Doctorheader /><DoctorsData /></></P>} />
-                    <Route path='/Doctor' element={<P><><Doctorheader /><PatientProfile patientId="67c35f1c8b405ef1defec414" /></></P>} />
+                    <Route path='/Doctor' element={<P><><Doctorheader /><PatientProfile /></></P>} />
 
                     {/* Mobile Routes */}
-                    <Route path='/home' element={<P><><Home /><NavBar /></></P>} />
-                    <Route path='/medicine-timetable' element={<P><><MedicineTimeTable /><NavBar /></></P>} />
+                    <Route path='/home' element={<G><><Home /><NavBar /></></G>} />
+                    <Route path='/medicine-timetable' element={<G><><MedicineTimeTable /><NavBar /></></G>} />
                     <Route path='/profile' element={<P><><Profile /><NavBar /></></P>} />
-                    <Route path='/blood-donate-receive' element={<P><><BloodDonateReceive /><NavBar /></></P>} />
-                    <Route path='/accident-alert' element={<P><><AccidentAlert /><NavBar /></></P>} />
-                    <Route path='/blood-test' element={<P><><BloodTest /><NavBar /></></P>} />
-                    <Route path="/all-labs" element={<P><><AllLabs /><NavBar /></></P>} />
-                    <Route path='/medicine' element={<P><><Medicine /><NavBar /></></P>} />
-                    <Route path='/medicine-stores' element={<P><><AllMedicineStore /><NavBar /></></P>} />
-                    <Route path='/medicine-all' element={<P><><MedicineAll /><NavBar /></></P>} />
+                    <Route path='/blood-donate-receive' element={<G><><BloodDonateReceive /><NavBar /></></G>} />
+                    <Route path='/accident-alert' element={<G><><AccidentAlert /><NavBar /></></G>} />
+                    <Route path='/blood-test' element={<G><><BloodTest /><NavBar /></></G>} />
+                    <Route path="/all-labs" element={<G><><AllLabs /><NavBar /></></G>} />
+                    <Route path='/medicine' element={<G><><Medicine /><NavBar /></></G>} />
+                    <Route path='/medicine-stores' element={<G><><AllMedicineStore /><NavBar /></></G>} />
+                    <Route path='/medicine-all' element={<G><><MedicineAll /><NavBar /></></G>} />
                     <Route path='/medicine-history' element={<P><><MedicalHistory /><NavBar /></></P>} />
-                    <Route path='/medicines' element={<P><><Header /><MedicineStorePage /></></P>} />
+                    <Route path='/medicines' element={<G><><Header /><MedicineStorePage /></></G>} />
+                    <Route path='/ayursetu-medicines' element={<G><><Header /><AyurSetuMedicinesPage /></></G>} />
                     <Route path='/cart' element={<P><><Header /><CartPage /></></P>} />
                     <Route path='/checkout' element={<P><><Header /><Checkout /></></P>} />
                     <Route path='/order-confirmation/:id' element={<P><><Header /><OrderConfirmation /></></P>} />
                     <Route path='/order-history' element={<P><><Header /><OrderHistory /></></P>} />
                     <Route path='/admin/medicines' element={<P><><Header /><ManageMedicines /></></P>} />
                     <Route path='/ehr-management' element={<P><><Header /><EHRManagement /></></P>} />
-                    <Route path="/doctors" element={<P><Doctors /></P>} />
+                    <Route path="/doctors" element={<G><Doctors /></G>} />
                     <Route path="/check-report" element={<P><><CheckReport /><NavBar /></></P>} />
                     <Route path="/download-report" element={<P><><DownloadReport /><NavBar /></></P>} />
                     <Route path="/follow-up" element={<P><><FollowUp /><NavBar /></></P>} />
                     <Route path="/track-order" element={<P><><TrackOrder /></></P>} />
-                    <Route path="/nutrition" element={<P><><Nutrition /><NavBar /></></P>} />
-                    <Route path="/EHRHealthData" element={<P><><EHRHealthData patientId="67ccc44c671f5aa635f458e1" /><NavBar /></></P>} />
-                    <Route path='/ambulance' element={<P><><Ambulance /><NavBar /></></P>} />
-                    <Route path='/sayraa' element={<P><><Chat /><NavBar /></></P>} />
-                    <Route path='/hospitals' element={<P><><HospitalDashboard /><NavBar /></></P>} />
-                    <Route path="/all-hospitals" element={<P><><AllHospitals /><NavBar /></></P>} />
+                    <Route path="/nutrition" element={<G><><Nutrition /><NavBar /></></G>} />
+                    <Route path="/EHRHealthData" element={<P><><EHRHealthData /><NavBar /></></P>} />
+                    <Route path='/ambulance' element={<G><><Ambulance /><NavBar /></></G>} />
+                    <Route path='/sayraa' element={<G><><Chat /><NavBar /></></G>} />
+                    <Route path='/hospitals' element={<G><><HospitalDashboard /><NavBar /></></G>} />
+                    <Route path="/all-hospitals" element={<G><><AllHospitals /><NavBar /></></G>} />
                     <Route
                       path="/medical-records"
                       element={<P><><EHRManagement /></></P>}
                     />
-                    <Route path="/emergency-services" element={<P><><EmergencyServices /><NavBar /></></P>} />
+                    <Route path="/emergency-services" element={<G><><EmergencyServices /><NavBar /></></G>} />
                     <Route path="/billing" element={<P><><Billing /><NavBar /></></P>} />
                     <Route path="/appointment/:bookingId" element={<P><AppointmentDetails /></P>} />
-                    <Route path="/nutritionists" element={<P><><NutritionistDietPlan /><NavBar /></></P>} />
+                    <Route path="/nutritionists" element={<G><><NutritionistDietPlan /><NavBar /></></G>} />
                     <Route path="/nutritionist-appointments" element={<P><><NutritionistAppointments /><NavBar /></></P>} />
                     <Route path='/vedio-calling' element={<P><VideoCall /></P>} />
                     <Route path='/notifications' element={<P><Notifications /></P>} />

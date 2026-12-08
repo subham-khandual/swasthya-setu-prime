@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import API_BASE_URL from "../../../apiConfig";
+import { pickSweetFemaleVoice } from "../../../utils/sweetFemaleVoice";
 import styles from "./Sayraa.module.css";
 import Picker from "emoji-picker-react";
 import sayraaAvatar from "../../../assets/sayraa_avatar.png";
 
-const GROQ_API_KEY = process.env.REACT_APP_GROQ_API_KEY;
 const Chat = ({ isFloating = false }) => {
   const [userInput, setUserInput] = useState("");
   const [messages, setMessages] = useState([]);
@@ -117,22 +117,13 @@ const Chat = ({ isFloating = false }) => {
 
       const utterance = new SpeechSynthesisUtterance(chunkText);
       utterance.lang = lang;
-      utterance.rate = 1.0;
-      utterance.pitch = 1.2;
+      utterance.rate = 0.98;
+      utterance.pitch = 1.18;
 
-      const voices = synth.getVoices();
-      let selectedVoice = voices.find(
-        (voice) =>
-          voice.lang === lang &&
-          (voice.name.toLowerCase().includes("female") || voice.gender === "female")
-      );
-
-      if (!selectedVoice) {
-        selectedVoice = voices.find((voice) => voice.lang === lang);
-      }
-
+      const selectedVoice = pickSweetFemaleVoice(synth, lang);
       if (selectedVoice) {
         utterance.voice = selectedVoice;
+        utterance.lang = selectedVoice.lang || lang;
       }
 
       utterance.onend = () => {
@@ -170,10 +161,14 @@ const Chat = ({ isFloating = false }) => {
   // Load messages and setup Web Speech API on mount
   useEffect(() => {
     isRedirecting.current = false;
-    const savedMessages = localStorage.getItem("sayraaMessages");
-    if (savedMessages) {
-      setMessages(JSON.parse(savedMessages));
-    }
+    localStorage.removeItem("sayraaMessages");
+    setMessages([]);
+    return () => {
+      speechActiveRef.current = null;
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
 
     if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -220,13 +215,18 @@ const Chat = ({ isFloating = false }) => {
       try {
         const userStr = localStorage.getItem('user');
         const user = userStr ? JSON.parse(userStr) : null;
-        const patientId = localStorage.getItem('lastEditedPatientId') || user?.userId || user?._id || "67ccc44c671f5aa635f458e1";
-        const response = await fetch(`${API_BASE_URL}/api/patients/${patientId}`);
-        if (!response.ok) throw new Error("Failed to fetch patient records");
-        const data = await response.json();
-        setDynamicEhrData(data);
-
-        const name = data.nickname || data.name || "Subham";
+        const patientId = localStorage.getItem('lastEditedPatientId') || user?.userId || user?._id || null;
+        let name = user?.userName || user?.name || "Friend";
+        if (patientId) {
+          const response = await fetch(`${API_BASE_URL}/api/patients/${patientId}`, {
+            credentials: 'include',
+          });
+          if (response.ok) {
+            const data = await response.json();
+            setDynamicEhrData(data);
+            name = data.nickname || data.name || name;
+          }
+        }
         setUserName(name);
 
         const welcomeText = `Welcome, ${name}! Main hoon Sayraa, apki cute health assistant. Bol na, kya hua hai, bandhu? Aaj kya help karu?`;
@@ -351,7 +351,7 @@ const Chat = ({ isFloating = false }) => {
       Instructions:
       - Use the EHR data to provide personalized health suggestions based on the user's medical history, lifestyle, and family history.
       - Suggest actions like doctor visits, lifestyle changes, or reminders based on the EHR when relevant to the user's input.
-      - If the user mentions specific app features (e.g., "blood donation," "doctor appointment," "medicine store"), respond briefly and then indicate you're redirecting them to the relevant section of the Swasthya Setu app.
+      - If the user mentions specific app features (e.g., "blood donation," "doctor appointment," "medicine store," "medical spa," "physiotherapy," "ayursetu / ayurvedic medicine"), respond briefly and then indicate you're redirecting them to the relevant section of the Swasthya Setu app (/medical-spa, /physiotherapy, /ayursetu-medicines, /doctors, /medicine-stores, /blood-donation, /blood-test, /ambulance, /hospitals).
       
       Examples:
       User (Hinglish): "Mujhe blood donate karna hai"
@@ -361,9 +361,8 @@ const Chat = ({ isFloating = false }) => {
       Response: "Subham, heart disease history ko dekhte hue doctor se milna acha idea hai. Main tujhe doctors page pe redirect karti hoon!"`,
   };
 
-  // Save messages to localStorage whenever they change
+  // Scroll chat to latest message whenever messages change
   useEffect(() => {
-    localStorage.setItem("sayraaMessages", JSON.stringify(messages));
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
@@ -385,6 +384,36 @@ const Chat = ({ isFloating = false }) => {
       return "/track-order";
     } else if (lowerInput.includes("doctor") || lowerInput.includes("appointment")) {
       return "/doctors";
+    } else if (
+      lowerInput.includes("medical spa") ||
+      lowerInput.includes("spa") ||
+      lowerInput.includes("massage") ||
+      lowerInput.includes("shirodhara") ||
+      lowerInput.includes("aromatherapy") ||
+      lowerInput.includes("hot stone") ||
+      lowerInput.includes("deep tissue") ||
+      lowerInput.includes("swedish") ||
+      lowerInput.includes("lymphatic")
+    ) {
+      return "/medical-spa";
+    } else if (
+      lowerInput.includes("physiotherapy") ||
+      lowerInput.includes("physio") ||
+      lowerInput.includes("rehab") ||
+      lowerInput.includes("posture") ||
+      lowerInput.includes("manual therapy") ||
+      lowerInput.includes("electrotherapy")
+    ) {
+      return "/physiotherapy";
+    } else if (
+      lowerInput.includes("ayursetu") ||
+      lowerInput.includes("ayurveda") ||
+      lowerInput.includes("ayurvedic") ||
+      lowerInput.includes("ayurved") ||
+      lowerInput.includes("jadi buti") ||
+      lowerInput.includes("herbal")
+    ) {
+      return "/ayursetu-medicines";
     } else if (lowerInput.includes("medicine all")) {
       return "/medicine-all";
     } else if (lowerInput.includes("medicine") || lowerInput.includes("dawai")) {
@@ -546,12 +575,12 @@ const Chat = ({ isFloating = false }) => {
         { role: "user", content: input }
       ];
 
-      // Call Groq API
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      // Call Backend AI Proxy
+      const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
         method: "POST",
+        credentials: "include",
         headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${GROQ_API_KEY}`
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           model: "llama-3.3-70b-versatile",

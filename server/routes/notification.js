@@ -1,80 +1,120 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const Notification = require('../models/Notification');
+const { isAdmin } = require('../middleware/authMiddleware');
+
+const getActorId = (req) => {
+  if (req.session?.user?.userId) return String(req.session.user.userId);
+  if (req.session?.doctor?.id) return String(req.session.doctor.id);
+  return null;
+};
+
+const requireAuthenticated = (req, res, next) => {
+  const actorId = getActorId(req);
+  if (!actorId) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  req.actorId = actorId;
+  req.isAdminActor = req.session?.user?.userType === 'admin';
+  return next();
+};
 
 // @route   GET api/notifications/:userId
 // @desc    Get all notifications for a user
-router.get('/:userId', async (req, res) => {
+router.get('/:userId', requireAuthenticated, async (req, res) => {
   try {
     const { userId } = req.params;
-    
-    // Validate if userId is a valid MongoDB ObjectId
-    const mongoose = require('mongoose');
     if (!mongoose.Types.ObjectId.isValid(userId)) {
-      console.warn(`Invalid userId received: ${userId}`);
-      return res.json([]); // Return empty array for invalid IDs instead of crashing
+      return res.status(400).json({ error: 'Invalid userId' });
+    }
+    if (!req.isAdminActor && req.actorId !== userId) {
+      return res.status(403).json({ error: 'Access denied' });
     }
 
-    const notifications = await Notification.find({ recipient: userId })
-      .sort({ createdAt: -1 });
-    res.json(notifications);
+    const notifications = await Notification.find({ recipient: userId }).sort({ createdAt: -1 });
+    return res.json(notifications);
   } catch (err) {
     console.error("Error in GET /api/notifications/:userId:", err.message);
-    res.status(500).send('Server Error');
+    return res.status(500).send('Server Error');
   }
 });
 
 // @route   PUT api/notifications/:id/read
 // @desc    Mark a notification as read
-router.put('/:id/read', async (req, res) => {
+router.put('/:id/read', requireAuthenticated, async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid notification id' });
+    }
+
     const notification = await Notification.findById(req.params.id);
     if (!notification) {
       return res.status(404).json({ msg: 'Notification not found' });
     }
+    if (!req.isAdminActor && String(notification.recipient) !== req.actorId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
     notification.isRead = true;
     await notification.save();
-    res.json(notification);
+    return res.json(notification);
   } catch (err) {
     console.error(err.message);
-    res.status(500).send('Server Error');
+    return res.status(500).send('Server Error');
   }
 });
 
 // @route   PUT api/notifications/user/:userId/read-all
 // @desc    Mark all notifications as read for a user
-router.put('/user/:userId/read-all', async (req, res) => {
+router.put('/user/:userId/read-all', requireAuthenticated, async (req, res) => {
   try {
+    const { userId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ error: 'Invalid userId' });
+    }
+    if (!req.isAdminActor && req.actorId !== userId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
     await Notification.updateMany(
-      { recipient: req.params.userId, isRead: false },
+      { recipient: userId, isRead: false },
       { $set: { isRead: true } }
     );
-    res.json({ msg: 'All notifications marked as read' });
+    return res.json({ msg: 'All notifications marked as read' });
   } catch (err) {
     console.error(err.message);
-    res.status(500).send('Server Error');
+    return res.status(500).send('Server Error');
   }
 });
 
 // @route   DELETE api/notifications/:id
 // @desc    Delete a notification
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAuthenticated, async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid notification id' });
+    }
+
     const notification = await Notification.findById(req.params.id);
     if (!notification) {
       return res.status(404).json({ msg: 'Notification not found' });
     }
+    if (!req.isAdminActor && String(notification.recipient) !== req.actorId) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
     await Notification.findByIdAndDelete(req.params.id);
-    res.json({ msg: 'Notification removed' });
+    return res.json({ msg: 'Notification removed' });
   } catch (err) {
     console.error(err.message);
-    res.status(500).send('Server Error');
+    return res.status(500).send('Server Error');
   }
 });
 
 // @route   POST api/notifications
-// @desc    Create a notification (Internal or Admin use)
-router.post('/', async (req, res) => {
+// @desc    Create a notification (Admin only)
+router.post('/', isAdmin, async (req, res) => {
   const { recipient, recipientModel, type, title, message, data } = req.body;
   try {
     const newNotification = new Notification({
@@ -83,13 +123,13 @@ router.post('/', async (req, res) => {
       type,
       title,
       message,
-      data
+      data,
     });
     const notification = await newNotification.save();
-    res.json(notification);
+    return res.status(201).json(notification);
   } catch (err) {
     console.error(err.message);
-    res.status(500).send('Server Error');
+    return res.status(500).send('Server Error');
   }
 });
 

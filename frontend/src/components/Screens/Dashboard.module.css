@@ -1,6 +1,5 @@
-/* CSS Variables for Themes */
 :root {
-  --bg-color: #f8fafc;
+  --bg-color: #f5f8fc;
   --card-bg: #ffffff;
   --text-main: #1e293b;
   --text-muted: #64748b;
@@ -11,166 +10,280 @@
 
 .dashboardWrapper {
   min-height: 100vh;
-  background-color: var(--bg-color);
+  background:
+    radial-gradient(ellipse at 80% 0%, rgba(48, 163, 189, 0.09), transparent 34rem),
+    var(--bg-color);
 }
 
 .mainContent {
   width: 100%;
-  max-width: 1400px;
+  max-width: 1480px;
   margin: 0 auto;
   padding: 0 1rem 3rem;
 }
 
 .dashboardHeader {
-  text-align: center;
-  padding: 3rem 0;
-  color: var(--accent-blue);
-  font-size: 2.5rem;
+  margin: 0;
+  padding: 2.3rem 0 1.7rem;
+  color: #123c67;
+  font-size: clamp(2rem, 4vw, 2.7rem);
   font-weight: 800;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  letter-spacing: -0.045em;
 }
 
-.featureGrid {
+.servicesSection {
+  padding: clamp(1.15rem, 2.5vw, 2rem);
+  border: 1px solid rgba(210, 225, 239, 0.82);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 18px 50px rgba(26, 70, 112, 0.07);
+}
+
+.carouselHeader {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 0 0.25rem 1rem;
+}
+
+.sectionKicker {
+  color: #09816f;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+
+.sectionTitle {
+  margin: 0.25rem 0 0.2rem;
+  color: #123c67;
+  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.sectionDescription {
+  margin: 0;
+  color: #62778c;
+  font-size: 0.92rem;
+}
+
+.carouselControls {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.55rem;
+}
+
+.carouselButton {
   display: grid;
-  grid-template-columns: repeat(1, 1fr);
-  gap: 2rem;
-  padding: 1rem;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid #d7e3ee;
+  border-radius: 50%;
+  color: #18557e;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(33, 73, 111, 0.06);
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, background 180ms ease, transform 180ms ease;
 }
 
-@media (min-width: 640px) {
-  .featureGrid {
-    grid-template-columns: repeat(2, 1fr);
+.carouselButton:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #0a9c83;
+  color: #fff;
+  background: #0a9c83;
+}
+
+.carouselButton:disabled {
+  color: #9aabba;
+  background: #f6f8fa;
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.carouselButton:focus-visible,
+.featureCard:focus-visible {
+  outline: 3px solid rgba(16, 157, 131, 0.38);
+  outline-offset: 3px;
+}
+
+.servicesGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  padding: 0.55rem 0.25rem 1rem;
+}
+
+.revealSlide {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 480ms ease, transform 480ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (max-width: 1080px) {
+  .servicesGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1024px) {
-  .featureGrid {
-    grid-template-columns: repeat(3, 1fr);
+@media (max-width: 580px) {
+  .servicesGrid {
+    grid-template-columns: 1fr;
   }
 }
 
-@media (min-width: 1280px) {
-  .featureGrid {
-    grid-template-columns: repeat(4, 1fr);
-  }
+.revealSlide.isVisible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .featureCard {
-  background: var(--card-bg);
-  border-radius: 16px;
-  border: 1px solid var(--border-color);
-  padding: 1.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  padding: 1.1rem;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border: 1px solid #e0e9f1;
+  border-radius: 18px;
+  color: inherit;
+  background: linear-gradient(155deg, #fff, #fafdff);
+  box-shadow: 0 7px 20px rgba(24, 65, 105, 0.055);
   text-decoration: none;
-  height: 100%;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
 }
 
 .featureCard:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  border-color: #b7ded7;
+  box-shadow: 0 16px 30px rgba(22, 88, 103, 0.13);
 }
 
 .cardHeader {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
+  gap: 0.7rem;
+  min-height: 2.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .featureIcon {
-  color: var(--accent-blue);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #087e79;
+  background: #e8f7f3;
 }
 
 .featureTitle {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--accent-blue);
   margin: 0;
+  color: #17476d;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.25;
 }
 
 .featureDesc {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  margin-bottom: 1.5rem;
-  line-height: 1.4;
-  min-height: 2.8rem;
+  min-height: 2.7rem;
+  margin: 0 0 0.8rem;
+  color: #62778c;
+  font-size: 0.84rem;
+  line-height: 1.5;
 }
 
 .imageWrapper {
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 12px;
   overflow: hidden;
-  margin-bottom: 1.5rem;
-  background: #f1f5f9;
   display: flex;
   align-items: center;
   justify-content: center;
+  margin-bottom: 1rem;
+  border-radius: 13px;
+  background: #eff5f8;
 }
 
 .cardImage {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.5s ease;
+  transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .featureCard:hover .cardImage {
-  transform: scale(1.05);
+  transform: scale(1.045);
 }
 
 .goBtn {
-  width: 100%;
-  padding: 0.875rem;
-  background: var(--accent-blue);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-weight: 700;
-  text-align: center;
-  transition: background 0.2s, transform 0.1s;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   margin-top: auto;
-  font-size: 0.95rem;
-}
-
-.goBtn:hover {
-  background: #15436d;
-}
-
-.goBtn:active {
-  transform: scale(0.98);
+  padding: 0.72rem 0.85rem;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(105deg, #1769a1, #078d7d);
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
 .placeholderImage {
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-  color: #94a3b8;
   gap: 0.5rem;
+  color: #94a3b8;
+  background: linear-gradient(135deg, #f8fafc, #e2e8f0);
 }
 
-.placeholderIcon {
-  opacity: 0.5;
+.placeholderImage span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0.65;
 }
 
-/* Sidebar and Layout Integration */
+.placeholderIcon { opacity: 0.5; }
+
+@media (max-width: 1100px) {
+  .revealSlide { flex-basis: 33.333%; }
+}
+
+@media (max-width: 760px) {
+  .mainContent { padding-inline: 0.75rem; }
+  .dashboardHeader { padding: 1.6rem 0 1.2rem; }
+  .servicesSection { border-radius: 19px; }
+  .revealSlide { flex-basis: 50%; }
+}
+
+@media (max-width: 560px) {
+  .carouselHeader { align-items: center; gap: 0.5rem; }
+  .sectionDescription { max-width: 260px; font-size: 0.82rem; }
+  .carouselControls { gap: 0.35rem; }
+  .carouselButton { width: 36px; height: 36px; }
+  .revealSlide { flex-basis: 88%; }
+  .featureCard { padding: 0.95rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carouselButton,
+  .revealSlide,
+  .featureCard,
+  .cardImage { transition: none; }
+  .revealSlide { opacity: 1; transform: none; }
+}
+
 @media (min-width: 1024px) {
-  .dashboardWrapper {
-    display: flex;
-  }
-  .mainContent {
-    flex: 1;
-    padding: 2rem;
-  }
+  .dashboardWrapper { display: flex; }
+  .mainContent { flex: 1; padding: 2rem; }
 }

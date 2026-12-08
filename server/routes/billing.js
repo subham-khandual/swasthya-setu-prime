@@ -1,16 +1,50 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Bill = require("../models/Bill");
+const { isAdmin } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
+const ALLOWED_BILL_TRANSITIONS = {
+  Pending: new Set(["Paid", "Failed", "Cancelled"]),
+  Failed: new Set(["Pending", "Paid", "Cancelled"]),
+  Paid: new Set(),
+  Cancelled: new Set(),
+};
+
+const requireStaffOrAdmin = (req, res, next) => {
+  if (
+    (req.session?.user && req.session.user.userType === "admin") ||
+    req.session?.doctor
+  ) {
+    return next();
+  }
+  return res.status(403).json({ error: "Access denied. Admin or doctor privileges required." });
+};
+
+const requireAuthenticated = (req, res, next) => {
+  if (req.session?.user || req.session?.doctor) {
+    return next();
+  }
+  return res.status(401).json({ error: "Authentication required" });
+};
+
 // Create a new bill
-router.post("/", async (req, res) => {
+router.post("/", requireStaffOrAdmin, async (req, res) => {
   try {
     const { patientId, hospital, service, amount, currency, status, paymentMethod, transactionId, notes } = req.body;
 
-    if (!patientId || !hospital || !service || !amount) {
-      return res.status(400).json({ error: "patientId, hospital, service and amount are required" });
+    const numericAmount = Number(amount);
+    if (
+      !patientId ||
+      !hospital ||
+      !service ||
+      amount === undefined ||
+      amount === null ||
+      !Number.isFinite(numericAmount) ||
+      numericAmount < 0
+    ) {
+      return res.status(400).json({ error: "patientId, hospital, service and a valid non-negative amount are required" });
     }
 
     if (!mongoose.Types.ObjectId.isValid(patientId)) {
@@ -19,26 +53,26 @@ router.post("/", async (req, res) => {
 
     const bill = new Bill({
       patientId,
-      hospital,
-      service,
-      amount: Number(amount),
-      currency: currency || "INR",
+      hospital: String(hospital),
+      service: String(service),
+      amount: numericAmount,
+      currency: currency ? String(currency) : "INR",
       status: status || "Pending",
-      paymentMethod,
-      transactionId,
-      notes,
+      paymentMethod: paymentMethod ? String(paymentMethod) : undefined,
+      transactionId: transactionId ? String(transactionId) : undefined,
+      notes: notes ? String(notes) : undefined,
     });
 
     await bill.save();
-    res.status(201).json(bill);
+    return res.status(201).json(bill);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: "Server error" });
+    return res.status(500).json({ error: "Server error" });
   }
 });
 
 // Get all bills for a patient
-router.get("/patient/:patientId", async (req, res) => {
+router.get("/patient/:patientId", requireAuthenticated, async (req, res) => {
   try {
     const { patientId } = req.params;
     if (!mongoose.Types.ObjectId.isValid(patientId)) {
@@ -46,49 +80,67 @@ router.get("/patient/:patientId", async (req, res) => {
     }
 
     const bills = await Bill.find({ patientId }).sort({ date: -1 });
-    res.status(200).json(bills);
+    return res.status(200).json(bills);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: "Server error" });
+    return res.status(500).json({ error: "Server error" });
   }
 });
 
 // Get all bills (Admin)
-router.get("/", async (req, res) => {
+router.get("/", isAdmin, async (_req, res) => {
   try {
     const bills = await Bill.find().sort({ date: -1 });
-    res.status(200).json(bills);
+    return res.status(200).json(bills);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: "Server error" });
+    return res.status(500).json({ error: "Server error" });
   }
 });
 
 // Update bill status / payment info
-router.patch("/:id", async (req, res) => {
+router.patch("/:id", requireStaffOrAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
-
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ error: "Invalid bill id" });
     }
 
-    if (updates.amount !== undefined) {
-      updates.amount = Number(updates.amount);
-    }
-
-    const bill = await Bill.findByIdAndUpdate(id, updates, { new: true });
-    if (!bill) {
+    const existingBill = await Bill.findById(id);
+    if (!existingBill) {
       return res.status(404).json({ error: "Bill not found" });
     }
 
-    res.status(200).json(bill);
+    const updates = {};
+    if (req.body.status !== undefined) {
+      const nextStatus = String(req.body.status);
+      const allowedNext = ALLOWED_BILL_TRANSITIONS[existingBill.status];
+      if (!allowedNext || !allowedNext.has(nextStatus)) {
+        return res.status(400).json({
+          error: `Invalid bill status transition from ${existingBill.status} to ${nextStatus}`,
+        });
+      }
+      updates.status = nextStatus;
+    }
+
+    if (req.body.amount !== undefined) {
+      const numericAmount = Number(req.body.amount);
+      if (req.body.amount === null || !Number.isFinite(numericAmount) || numericAmount < 0) {
+        return res.status(400).json({ error: "Invalid amount" });
+      }
+      updates.amount = numericAmount;
+    }
+
+    if (req.body.paymentMethod !== undefined) updates.paymentMethod = String(req.body.paymentMethod);
+    if (req.body.transactionId !== undefined) updates.transactionId = String(req.body.transactionId);
+    if (req.body.notes !== undefined) updates.notes = String(req.body.notes);
+
+    const bill = await Bill.findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true });
+    return res.status(200).json(bill);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: "Server error" });
+    return res.status(500).json({ error: "Server error" });
   }
 });
 
 module.exports = router;
-

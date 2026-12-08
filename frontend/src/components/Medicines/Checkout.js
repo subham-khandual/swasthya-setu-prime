@@ -1,7 +1,6 @@
 import API_BASE_URL from '../../apiConfig';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useCart } from '../../context/CartContext';
-import { loadStripe } from '@stripe/stripe-js';
 import {
   Elements,
   CardNumberElement,
@@ -15,10 +14,11 @@ import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { getStripePromise } from '../../utils/publicConfig';
 import './Checkout.css';
 
 // ─── Stripe Setup ────────────────────────────────────────────────────────────
-const stripePromise = loadStripe("pk_test_51T5PkUFMm1x5WhjXk2Yzr2ptCbg6m1kZ9FVnVNHztsYlgjNwaON1fM4cSHMhu3MTe124JBugZ4s0LHQ4rfV85e7G00nefAf8Vo");
+const stripePromise = getStripePromise();
 
 // ─── Stripe Element Styles ───────────────────────────────────────────────────
 const stripeElementStyle = {
@@ -420,23 +420,24 @@ const Checkout = () => {
         quantity: item.quantity
       }));
 
-      // Assuming user exists in local context, otherwise dummy valid ObjectId
       const userStr = localStorage.getItem('user');
-      const user = userStr ? JSON.parse(userStr) : { userId: '651abcd1234abcd1234abcd1', role: 'patient' };
+      const user = userStr ? JSON.parse(userStr) : {};
 
-      const response = await axios.post(`${API_BASE_URL}/api/orders/create-payment-intent`, {
-        items: formattedItems,
-        userId: user.userId || user._id,
-        userModel: user.role || 'patient'
-      });
+      const response = await axios.post(
+        `${API_BASE_URL}/api/orders/create-payment-intent`,
+        {
+          items: formattedItems,
+          userId: user.userId || user._id,
+          userModel: user.role || 'patient'
+        },
+        { withCredentials: true }
+      );
 
       setClientSecret(response.data.clientSecret);
     } catch (err) {
       console.error('Error creating payment intent:', err);
-      // alert("Test mode: Bypass activated. Mocking client secret so Stripe UI can render.");
-      
-      // We will pretend we got a clientSecret, but we'll simulate payment locally if the element attempts to submit
-      setClientSecret('pi_TEST_MODE_BYPASS_123_secret_123'); 
+      const errMsg = err.response?.data?.error || err.response?.data?.msg || 'Unable to initialize payment. Please sign in and try again.';
+      toast.error(errMsg);
     } finally {
       setLoading(false);
     }
@@ -479,18 +480,21 @@ const Checkout = () => {
   // Callback when Stripe payment succeeds
   const handlePaymentSuccess = async (paymentIntentId) => {
       try {
-          const response = await axios.post(`${API_BASE_URL}/api/orders`, {
-            ...orderDetails,
-            paymentIntentId: paymentIntentId
-          });
+          const response = await axios.post(
+            `${API_BASE_URL}/api/orders`,
+            {
+              ...orderDetails,
+              paymentIntentId: paymentIntentId
+            },
+            { withCredentials: true }
+          );
           
           clearCart();
           navigate(`/order-confirmation/${response.data._id}`);
       } catch (err) {
           console.error("Order completion failed", err);
-          // Demo fallback
-          clearCart();
-          navigate(`/order-confirmation/DEMO_${Date.now()}`);
+          const errMsg = err.response?.data?.error || err.response?.data?.msg || 'Order could not be completed. Please contact support.';
+          toast.error(errMsg);
       }
   };
 

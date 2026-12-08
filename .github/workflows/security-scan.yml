@@ -1,0 +1,20 @@
+name: Security scan
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level high
+      - run: node --test tests/unit/security-and-state.test.js tests/integration/api-security-and-wellness.test.js tests/e2e/auth-and-route-gating.test.js

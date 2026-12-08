@@ -27,15 +27,15 @@ import {
 import styles from "./Billing.module.css";
 import { QRCodeCanvas } from 'qrcode.react';
 import logo from "../../../assets/SwasthyaSetuLogo.png";
-import { loadStripe } from '@stripe/stripe-js';
 import {
   Elements,
   CardElement,
   useStripe,
   useElements
 } from '@stripe/react-stripe-js';
+import { getStripePromise } from '../../../../utils/publicConfig';
 
-const stripePromise = loadStripe('pk_test_51T5PkUFMm1x5WhjXk2Yzr2ptCbg6m1kZ9FVnVNHztsYlgjNwaON1fM4cSHMhu3MTe124JBugZ4s0LHQ4rfV85e7G00nefAf8Vo');
+const stripePromise = getStripePromise();
 
 const CheckoutForm = ({ bill, onSuccess, onCancel }) => {
   const stripe = useStripe();
@@ -116,9 +116,9 @@ const Billing = () => {
     try {
       const userStr = localStorage.getItem('user');
       const user = userStr ? JSON.parse(userStr) : null;
-      return user?.userId || user?._id || "67ccc44c671f5aa635f458e1";
+      return user?.userId || user?._id || null;
     } catch (e) {
-      return "67ccc44c671f5aa635f458e1";
+      return null;
     }
   };
 

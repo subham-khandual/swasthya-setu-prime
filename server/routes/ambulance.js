@@ -1,9 +1,30 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const Ambulance = require('../models/Ambulance');
 const AmbulanceBooking = require('../models/AmbulanceBooking');
 const CallLog = require('../models/CallLog');
 const crypto = require('crypto');
+const { requireAuthenticatedSession } = require('../middleware/authMiddleware');
+
+const ALLOWED_BOOKING_TRANSITIONS = {
+  Pending: new Set(['Dispatched', 'Cancelled']),
+  Dispatched: new Set(['Near You', 'Reached', 'Completed', 'Cancelled']),
+  'Near You': new Set(['Reached', 'Completed', 'Cancelled']),
+  Reached: new Set(['Completed', 'Cancelled']),
+  Completed: new Set(),
+  Cancelled: new Set(),
+};
+
+const requireStaffOrAdmin = (req, res, next) => {
+  if (
+    (req.session?.user && req.session.user.userType === 'admin') ||
+    req.session?.doctor
+  ) {
+    return next();
+  }
+  return res.status(403).json({ error: 'Access denied. Staff or admin privileges required.' });
+};
 
 // @route   GET /api/ambulance/available
 // @desc    Get all available ambulances
@@ -19,8 +40,7 @@ router.get('/available', async (req, res) => {
 
 // @route   POST /api/ambulance/book
 // @desc    Book an ambulance and assign a driver
-router.post('/book', async (req, res) => {
-  console.log('Booking request received:', req.body);
+router.post('/book', requireAuthenticatedSession, async (req, res) => {
   const {
     userId,
     patientName,
@@ -32,15 +52,13 @@ router.post('/book', async (req, res) => {
     paymentMethod
   } = req.body;
 
+  let assignedAmbulance = null;
+
   try {
-    // 1. Find the nearest available ambulance of the requested type
-    // Note: For simplicity, we'll just find the first available one of the right type.
-    // In a production app, we would use $near with geospatial indexing.
     const query = { status: 'Available' };
     if (ambulanceType === 'Government') {
       query.type = 'Government';
     } else if (ambulanceType === 'Private' || ['BLS', 'ALS', 'Air'].includes(ambulanceType)) {
-      // If specific type selected, match it; otherwise just a private one
       if (['BLS', 'ALS', 'Air'].includes(ambulanceType)) {
         query.type = ambulanceType;
       } else {
@@ -48,9 +66,12 @@ router.post('/book', async (req, res) => {
       }
     }
 
-    console.log('Executing query:', query);
-    const assignedAmbulance = await Ambulance.findOne(query);
-    console.log('Assigned ambulance:', assignedAmbulance);
+    // Atomically claim an available ambulance so concurrent bookings cannot double-assign.
+    assignedAmbulance = await Ambulance.findOneAndUpdate(
+      query,
+      { $set: { status: 'En Route' } },
+      { new: true }
+    );
 
     if (!assignedAmbulance) {
       return res.status(404).json({ 
@@ -59,11 +80,7 @@ router.post('/book', async (req, res) => {
       });
     }
 
-    // 2. Create tracking token
     const trackingToken = crypto.randomBytes(16).toString('hex');
-
-    // 3. Create booking
-    const mongoose = require('mongoose');
     const isValidUser = mongoose.Types.ObjectId.isValid(userId);
 
     const newBooking = new AmbulanceBooking({
@@ -83,12 +100,7 @@ router.post('/book', async (req, res) => {
 
     const booking = await newBooking.save();
 
-    // 4. Update ambulance status
-    assignedAmbulance.status = 'En Route';
-    await assignedAmbulance.save();
-
-    // 5. Respond with booking and driver details
-    res.json({
+    return res.json({
       booking,
       driver: {
         name: assignedAmbulance.driverName,
@@ -99,8 +111,13 @@ router.post('/book', async (req, res) => {
     });
 
   } catch (err) {
+    if (assignedAmbulance) {
+      await Ambulance.findByIdAndUpdate(assignedAmbulance._id, {
+        $set: { status: 'Available' }
+      }).catch((rbErr) => console.error('Ambulance rollback error:', rbErr.message));
+    }
     console.error(err);
-    res.status(500).send('Server Error');
+    return res.status(500).send('Server Error');
   }
 });
 
@@ -124,7 +141,7 @@ router.get('/tracking/:token', async (req, res) => {
 
 // @route   POST /api/ambulance/call-log
 // @desc    Log a call to a driver
-router.post('/call-log', async (req, res) => {
+router.post('/call-log', requireAuthenticatedSession, async (req, res) => {
   const { bookingId, userId, driverPhone } = req.body;
   try {
     const log = new CallLog({
@@ -142,27 +159,36 @@ router.post('/call-log', async (req, res) => {
 
 // @route   PATCH /api/ambulance/booking/:id/status
 // @desc    Update booking status (Admin/Simulation use)
-router.patch('/booking/:id/status', async (req, res) => {
+router.patch('/booking/:id/status', requireStaffOrAdmin, async (req, res) => {
   const { status, lat, lng, eta } = req.body;
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid booking id' });
+    }
+
     const booking = await AmbulanceBooking.findById(req.params.id);
     if (!booking) return res.status(404).json({ msg: 'Booking not found' });
 
     if (status) {
+      const allowedNext = ALLOWED_BOOKING_TRANSITIONS[booking.status];
+      if (!allowedNext || !allowedNext.has(status)) {
+        return res.status(400).json({
+          error: `Invalid booking status transition from ${booking.status} to ${status}`,
+        });
+      }
+
       booking.status = status;
       booking.statusTimeline.push({ status });
       
-      // If completed or cancelled, free up the ambulance
+      // If completed or cancelled from an active state, free up the ambulance
       if (status === 'Completed' || status === 'Cancelled') {
-        const ambulance = await Ambulance.findById(booking.ambulanceId);
-        if (ambulance) {
-          ambulance.status = 'Available';
-          await ambulance.save();
-        }
+        await Ambulance.findByIdAndUpdate(booking.ambulanceId, {
+          $set: { status: 'Available' },
+        });
       }
     }
 
-    if (lat && lng) {
+    if (lat !== undefined && lng !== undefined) {
       booking.coordinates = { lat, lng };
     }
     if (eta) {
@@ -170,10 +196,10 @@ router.patch('/booking/:id/status', async (req, res) => {
     }
 
     await booking.save();
-    res.json(booking);
+    return res.json(booking);
   } catch (err) {
     console.error(err.message);
-    res.status(500).send('Server Error');
+    return res.status(500).send('Server Error');
   }
 });
 

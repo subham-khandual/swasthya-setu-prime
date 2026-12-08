@@ -36,7 +36,13 @@ build
 # Antigravity Cleanup
 .env
 *.env
-!.env.production
+.env.*
+!.env.example
+!frontend/.env.production
+server/uploads/
+*.pem
+*.key
+*serviceAccount*.json
 node_modules/
 **/node_modules/
 frontend/node_modules/
