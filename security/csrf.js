@@ -6,17 +6,14 @@ const createCsrfGuard = (trustedOrigins, { allowLocalhostInDev = false } = {}) =
   return (req, res, next) => {
     if (!STATE_CHANGING_METHODS.has(req.method)) return next();
 
-    if (req.get('Sec-Fetch-Site') === 'cross-site') {
-      return res.status(403).json({ error: 'Cross-site request blocked' });
-    }
-
     const source = req.get('Origin') || req.get('Referer');
     if (!source) {
-      if (req.headers.cookie) {
-        const fetchSite = req.get('Sec-Fetch-Site');
-        if (fetchSite && !['same-origin', 'same-site'].includes(fetchSite)) {
-          return res.status(403).json({ error: 'Cross-site cookie request blocked' });
-        }
+      const fetchSite = req.get('Sec-Fetch-Site');
+      if (fetchSite === 'cross-site') {
+        return res.status(403).json({ error: 'Cross-site request blocked' });
+      }
+      if (req.headers.cookie && fetchSite && !['same-origin', 'same-site'].includes(fetchSite)) {
+        return res.status(403).json({ error: 'Cross-site cookie request blocked' });
       }
       return next(); // Native/non-browser clients without Origin/Referer headers.
     }
