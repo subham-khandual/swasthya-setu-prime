@@ -19,7 +19,7 @@ const {
 } = require('../security/rateLimiter');
 const createCsrfGuard = require('../security/csrf');
 const { sanitizeRequest } = require('../security/sanitize');
-const { isProduction, trustProxy, allowedOrigins } = require('./config/appConfig');
+const { isProduction, trustProxy, allowedOrigins, isOriginAllowed } = require('./config/appConfig');
 
 const authRoutes = require('./routes/auth');
 const doctorRoutes = require('./routes/doctor');
@@ -49,7 +49,10 @@ app.post('/api/orders/webhook', paymentRateLimiter, express.raw({ type: 'applica
 app.use(express.json({ limit: '1mb' }));
 app.use(securityHeaders);
 
-app.use(cors({ ...corsOptions, origin: allowedOrigins }));
+app.use(cors({
+  ...corsOptions,
+  origin: (origin, callback) => callback(null, isOriginAllowed(origin)),
+}));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use(sanitizeRequest);
 
@@ -89,7 +92,7 @@ if (isProduction) {
 
 app.use(session(sessionOptions));
 
-app.use('/api', createCsrfGuard(allowedOrigins));
+app.use('/api', createCsrfGuard(allowedOrigins, { allowLocalhostInDev: !isProduction }));
 
 const requireUploadAuth = (req, res, next) => {
   if (req.session?.user || req.session?.doctor) return next();

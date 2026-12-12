@@ -5,7 +5,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { MapPin, ChevronRight, Star } from "lucide-react";
 import styles from "../BloodTest/BloodTest.module.css"; // Reuse BloodTest.module.css for consistency
-import medicineStoreData from "../../../assets/Data/medicine_store_list.json"; // Import JSON data
+import { usePageSeo } from "../../../../utils/usePageSeo";
 
 // Leaflet icon setup
 delete L.Icon.Default.prototype._getIconUrl;
@@ -45,13 +45,27 @@ const calculateDistance = (lat1, lon1, lat2, lon2) => {
 };
 
 const AllMedicineStore = () => {
+  usePageSeo({
+    title: 'Nearby Medicine Stores & Pharmacies | Swasthya Setu',
+    description: 'Browse verified pharmacies and check medicine availability across Bhubaneswar, Cuttack, and Odisha.',
+    path: '/medicine-stores',
+  });
   const navigate = useNavigate();
   const location = useLocation();
-  const { stores = medicineStoreData, userLocation } = location.state || {};
+  const { stores, userLocation } = location.state || {};
 
   // State management
-  const [pharmacyStores] = useState(stores);
+  const [pharmacyStores, setPharmacyStores] = useState(stores || []);
   const [userLoc, setUserLoc] = useState(userLocation);
+
+  useEffect(() => {
+    if (stores && stores.length > 0) return undefined;
+    let active = true;
+    import("../../../assets/Data/medicine_store_list.json").then((mod) => {
+      if (active) setPharmacyStores(mod.default || mod);
+    });
+    return () => { active = false; };
+  }, [stores]);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
 

@@ -1,4 +1,5 @@
 import API_BASE_URL from '../../../../apiConfig';
+import { usePageSeo } from '../../../../utils/usePageSeo';
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./BloodDonateReceive.module.css";
@@ -145,6 +146,11 @@ const BloodRequestCard = ({ request, onHover, onLeave, isHighlighted, onComplete
 
 // Main Component
 const BloodDonateReceive = () => {
+  usePageSeo({
+    title: 'Blood Bank, Donors & Requests | Swasthya Setu',
+    description: 'Find compatible blood donors, check blood bank availability, or register to donate blood in Odisha.',
+    path: '/blood-donate-receive',
+  });
   const navigate = useNavigate();
   const defaultLocation = { lat: 20.296071, lng: 85.824539 };
 

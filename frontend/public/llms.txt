@@ -1,0 +1,22 @@
+# Swasthya Setu
+> Connected Healthcare & Holistic Wellness Platform for Odisha (India).
+
+Swasthya Setu enables citizens to browse doctors, nearby pharmacies, Ayurvedic formulations, diagnostic blood tests, blood banks, hospitals, medical spa therapies, physiotherapy, and 24/7 emergency ambulance services. All public pages and catalogs are open for browsing without login; booking, ordering, or submitting requests requires user authentication.
+
+## Public & Service Pages
+- `/` — Home overview of Swasthya Setu healthcare & wellness platform
+- `/dashboard` — Unified service explorer (Doctors, Blood Bank, Blood Tests, Medicine Stores, Medical Spa, Physiotherapy, AyurSetu, Hospitals, Nutrition, Ambulance)
+- `/services` — Complete overview of Swasthya Setu healthcare services
+- `/find-doctors` — Specialist doctor consultation overview
+- `/medical-spa` — Clinical & restorative spa therapies (Shirodhara, Aromatherapy, Hot Stone, Deep Tissue, Swedish, Lymphatic Drainage)
+- `/physiotherapy` — Mobility recovery, posture correction, manual therapy, and electrotherapy
+- `/ayursetu` — AyurSetu Ayurvedic wellness overview
+- `/ayursetu-medicines` — 42 verified Ayurvedic formulations across 7 categories (Immunity, Digestion, Stress & Sleep, Diabetes, Joint Pain, Liver & Detox, Hair Care)
+- `/medicine-stores` — Nearby verified pharmacies and medicine availability across Odisha
+- `/blood-bank-info` — Live blood donation and blood request information
+- `/about-us` — Mission, clinical quality standards, and Odisha healthcare network
+
+## Key Entities & Coverage
+- **Region Served:** Odisha, India (Bhubaneswar, Cuttack, and surrounding districts)
+- **AI Assistant:** Sayraa (bilingual Hindi/Hinglish/English health navigation assistant)
+- **Emergency Support:** 24/7 Ambulance & Accident Alert integration

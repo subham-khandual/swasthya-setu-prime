@@ -5,7 +5,7 @@ import {
   ArrowRight, Bell, ChevronDown, Globe, Mail, MapPin, Menu, Minus, Phone, Plus, X,
 } from 'lucide-react';
 import { FaFacebookF, FaInstagram, FaLinkedinIn } from 'react-icons/fa';
-import careImage from '../../assets/landing-care-followup.png';
+import careImage from '../../assets/landing-care-followup.webp';
 import swasthyaLogo from '../../assets/SwasthyaSetuLogo.png';
 import FloatingSayraaWidget from './FloatingSayraaWidget';
 

@@ -1,6 +1,6 @@
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-const createCsrfGuard = (trustedOrigins) => {
+const createCsrfGuard = (trustedOrigins, { allowLocalhostInDev = false } = {}) => {
   const origins = new Set(trustedOrigins);
 
   return (req, res, next) => {
@@ -29,6 +29,9 @@ const createCsrfGuard = (trustedOrigins) => {
     }
 
     if (!origins.has(sourceOrigin)) {
+      if (allowLocalhostInDev && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(sourceOrigin)) {
+        return next();
+      }
       return res.status(403).json({ error: 'Request origin is not allowed' });
     }
 

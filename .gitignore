@@ -40,6 +40,8 @@ build
 !.env.example
 !frontend/.env.production
 server/uploads/
+test-results/
+playwright-report/
 *.pem
 *.key
 *serviceAccount*.json

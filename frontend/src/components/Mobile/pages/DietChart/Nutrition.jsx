@@ -7,8 +7,14 @@ import {
 } from "lucide-react";
 import nutritionImage from "../../../assets/Swasthyasetu/nutrition.jpg"; // Ensure this path is correct
 import API_BASE_URL from "../../../../apiConfig";
+import { usePageSeo } from "../../../../utils/usePageSeo";
 
 const Nutrition = () => {
+  usePageSeo({
+    title: 'Clinical Nutrition & Diet Plans | Swasthya Setu',
+    description: 'Explore personalized diet and nutrition plans tailored to health goals and medical conditions.',
+    path: '/nutrition',
+  });
   const [formData, setFormData] = useState({
     age: "",
     gender: "Male",

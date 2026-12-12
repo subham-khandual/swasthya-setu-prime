@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Leaf, Search, ShoppingBag, Stethoscope } from 'lucide-react';
 import API_BASE_URL from '../../apiConfig';
 import { useAuth } from '../../context/AuthContext';
+import { usePageSeo } from '../../utils/usePageSeo';
 import chyawanprashImg from '../../assets/ayur-med-chyawanprash.jpg';
 import triphalaImg from '../../assets/ayur-med-triphala.jpg';
 import ashwagandhaImg from '../../assets/ayur-med-ashwagandha.jpg';
@@ -29,17 +30,17 @@ import karelaJamunImg from '../../assets/ayur-med-karela-jamun.jpg';
 import chandraprabhaImg from '../../assets/ayur-med-chandraprabha.jpg';
 import vijaysarImg from '../../assets/ayur-med-vijaysar.png';
 import methiNeemImg from '../../assets/ayur-med-methi-neem.jpg';
-import nishamalakiImg from '../../assets/ayur-med-nishamalaki.jpg';
+import nishamalakiImg from '../../assets/ayur-med-nishamalaki.webp';
 import yograjGugguluImg from '../../assets/ayur-med-yograj-guggulu.jpg';
 import shallakiImg from '../../assets/ayur-med-shallaki.jpg';
 import maharasnadiImg from '../../assets/ayur-med-maharasnadi.jpg';
 import nirgundiBalmImg from '../../assets/ayur-med-nirgundi-balm.jpg';
 import dashmoolRasnaImg from '../../assets/ayur-med-dashmool-rasna.jpg';
-import bhumiAmlaImg from '../../assets/ayur-med-bhumi-amla.jpg';
+import bhumiAmlaImg from '../../assets/ayur-med-bhumi-amla.webp';
 import punarnavaImg from '../../assets/ayur-med-punarnava.png';
 import manjisthaImg from '../../assets/ayur-med-manjistha.png';
 import kutkiKalmeghImg from '../../assets/ayur-med-kutki-kalmegh.png';
-import neemShikakaiImg from '../../assets/ayur-med-neem-shikakai.jpg';
+import neemShikakaiImg from '../../assets/ayur-med-neem-shikakai.webp';
 import arogyavardhiniImg from '../../assets/ayur-med-arogyavardhini.jpg';
 import amlaReethaChurnaImg from '../../assets/ayur-med-amla-reetha-churna.jpg';
 import brahmiHibiscusMaskImg from '../../assets/ayur-med-brahmi-hibiscus-mask.jpg';
@@ -528,6 +529,18 @@ const AYURVEDIC_MEDICINES = [
 const CATEGORIES = ['All', 'Immunity', 'Digestion', 'Stress & Sleep', 'Diabetes', 'Joint Pain', 'Liver & Detox', 'Hair Care'];
 
 function AyurSetuMedicines() {
+  usePageSeo({
+    title: 'AyurSetu Ayurvedic Medicines (42 Formulations) | Swasthya Setu',
+    description:
+      'Browse 42 verified Ayurvedic medicines across Immunity, Digestion, Stress & Sleep, Diabetes, Joint Pain, Liver & Detox, and Hair Care.',
+    path: '/ayursetu-medicines',
+    schema: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'AyurSetu Ayurvedic Medicines',
+      description: '42 verified Ayurvedic formulations across 7 therapeutic categories.',
+    },
+  });
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState('All');

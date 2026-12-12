@@ -6,7 +6,7 @@ import { FaGoogle } from 'react-icons/fa';
 import { Eye, EyeOff, Lock, LogIn, Mail, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import API_BASE_URL from '../../apiConfig';
-import userLoginImg from '../../assets/landing-care-followup.png';
+import userLoginImg from '../../assets/landing-care-followup.webp';
 import { isValidGmail } from '../../utils/validation';
 import '../Screens/LiquidAuth.css';
 

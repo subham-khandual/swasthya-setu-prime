@@ -20,6 +20,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import pathoLabData from "../../../assets/Data/PathoLab_store_list.json";
 import styles from "./BloodTest.module.css";
+import { usePageSeo } from "../../../../utils/usePageSeo";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -87,6 +88,11 @@ const MapClickHandler = ({ setPinLocation, setLatitude, setLongitude, setLocatio
 };
 
 const BloodTest = () => {
+  usePageSeo({
+    title: 'Diagnostic Blood Tests & Labs | Swasthya Setu',
+    description: 'Explore diagnostic pathology labs, blood test packages, and home sample collection services across Odisha.',
+    path: '/blood-test',
+  });
   const navigate = useNavigate();
   const location = useLocation();
   const preSelectedLab = location.state?.selectedLab || null;

@@ -16,6 +16,7 @@ import logo from "../../../assets/SwasthyaSetuLogo.png";
 import axios from "axios";
 import { useNotifications } from "../../../../context/NotificationContext";
 import escapeHtml from "../../../../utils/escapeHtml";
+import { usePageSeo } from "../../../../utils/usePageSeo";
 
 // Department Images
 import genPhysicianImg from "../../../../assets/general_physician.png";
@@ -67,6 +68,11 @@ const MapClickHandler = ({ setPinLocation, setLatitude, setLongitude, setAddress
 };
 
 const Doctors = () => {
+  usePageSeo({
+    title: 'Find & Consult Verified Doctors | Swasthya Setu',
+    description: 'Browse General Physicians, Pediatricians, Cardiologists, Neurologists, Orthopedic Surgeons, and Gynecologists in Odisha.',
+    path: '/doctors',
+  });
   const navigate = useNavigate();
   const location = useLocation();
   const { fetchNotifications, addNotification } = useNotifications();

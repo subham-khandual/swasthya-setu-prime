@@ -1,4 +1,5 @@
 import API_BASE_URL from '../../../../apiConfig';
+import { usePageSeo } from '../../../../utils/usePageSeo';
 import React, { useState, useEffect, useCallback } from "react";
 import Select from "react-select";
 import { toast, ToastContainer } from "react-toastify";
@@ -183,6 +184,11 @@ const convertToIST = (time) => {
 };
 
 const AccidentAlert = () => {
+  usePageSeo({
+    title: 'Emergency Accident Alert | Swasthya Setu',
+    description: 'Report road accidents and dispatch nearby emergency medical response across Odisha.',
+    path: '/accident-alert',
+  });
   const userStr = localStorage.getItem('user');
   const userData = userStr ? JSON.parse(userStr) : null;
   const user = {

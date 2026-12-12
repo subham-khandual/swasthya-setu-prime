@@ -10,18 +10,19 @@ import {
   Play, Ribbon, ShieldCheck, Sparkles, Stethoscope, Truck, UserCheck, Users, Wind, Zap,
 } from 'lucide-react';
 import { openFloatingSayraa } from './FloatingSayraaWidget';
-import { PublicFaqSection, PublicFooter, PublicHeader } from './PublicPageLayout';
+import { defaultFaqs, PublicFaqSection, PublicFooter, PublicHeader } from './PublicPageLayout';
 import { useAuth } from '../../context/AuthContext';
 import API_BASE_URL from '../../apiConfig';
+import { usePageSeo } from '../../utils/usePageSeo';
 import servicesHeroImg from '../../assets/services-hero.jpg';
 import servicesHeroBgImg from '../../assets/services-hero-bg.jpg';
 import servicesMiddleImg from '../../assets/services-middle-care.jpg';
 import doctorsBannerHeroImg from '../../assets/doctors-banner-hero.jpg';
 import doctorsCareWheelImg from '../../assets/doctors-care-wheel.jpg';
-import sayraaSpaLogoImg from '../../assets/sayraa-spa-logo.png';
-import sayraaSpaCircleImg from '../../assets/sayraa-spa-circle.png';
-import spaFloatingLogoImg from '../../assets/spa-floating-logo.png';
-import sayraaPhysioLogoImg from '../../assets/sayraa-physio-logo.png';
+import sayraaSpaLogoImg from '../../assets/sayraa-spa-logo.webp';
+import sayraaSpaCircleImg from '../../assets/sayraa-spa-circle.webp';
+import spaFloatingLogoImg from '../../assets/spa-floating-logo.webp';
+import sayraaPhysioLogoImg from '../../assets/sayraa-physio-logo.webp';
 import physioHeroBgImg from '../../assets/physio-hero-bg.jpg';
 import medicinesHeroImg from '../../assets/medicines-hero.jpg';
 import medicinesBannerHeroImg from '../../assets/medicines-banner-hero.jpg';
@@ -31,19 +32,19 @@ import bloodBankMiddleImg from '../../assets/blood-bank-middle.jpg';
 import aboutHeroImg from '../../assets/about-hero.jpg';
 import aboutCommunityImg from '../../assets/about-community.jpg';
 import ayurvedaHeroImg from '../../assets/ayurveda-hero.jpg';
-import ayurvedaEmblemImg from '../../assets/ayurveda-emblem.jpg';
-import spaSwedishImg from '../../assets/spa-swedish.jpg';
-import spaDeepTissueImg from '../../assets/spa-deep-tissue.jpg';
-import spaHotStoneImg from '../../assets/spa-hot-stone.jpg';
-import spaAromatherapyImg from '../../assets/spa-aromatherapy.jpg';
-import spaLymphaticImg from '../../assets/spa-lymphatic.jpg';
-import spaShirodharaImg from '../../assets/spa-shirodhara.jpg';
-import herbInternalCareImg from '../../assets/herb-internal-care.jpg';
+import ayurvedaEmblemImg from '../../assets/ayurveda-emblem.webp';
+import spaSwedishImg from '../../assets/spa-swedish.webp';
+import spaDeepTissueImg from '../../assets/spa-deep-tissue.webp';
+import spaHotStoneImg from '../../assets/spa-hot-stone.webp';
+import spaAromatherapyImg from '../../assets/spa-aromatherapy.webp';
+import spaLymphaticImg from '../../assets/spa-lymphatic.webp';
+import spaShirodharaImg from '../../assets/spa-shirodhara.webp';
+import herbInternalCareImg from '../../assets/herb-internal-care.webp';
 import herbDetoxCareImg from '../../assets/herb-detox-care.jpg';
-import herbStressImmunityImg from '../../assets/herb-stress-immunity.jpg';
-import herbJointPainImg from '../../assets/herb-joint-pain.jpg';
-import herbWomenChildImg from '../../assets/herb-women-child.jpg';
-import herbDailyHealthImg from '../../assets/herb-daily-health.jpg';
+import herbStressImmunityImg from '../../assets/herb-stress-immunity.webp';
+import herbJointPainImg from '../../assets/herb-joint-pain.webp';
+import herbWomenChildImg from '../../assets/herb-women-child.webp';
+import herbDailyHealthImg from '../../assets/herb-daily-health.webp';
 import physioManualImg from '../../assets/physio-manual-therapy.jpg';
 import physioElectroImg from '../../assets/physio-electrotherapy.jpg';
 import physioOrthoImg from '../../assets/physio-ortho-rehab.jpg';
@@ -925,6 +926,54 @@ function PublicTopicPage({ pageKey }) {
   const pageRef = useRef(null);
   const lenisRef = useRef(null);
   const reducedMotion = useReducedMotion();
+
+  usePageSeo({
+    title: data?.title ? `${data.title} | Swasthya Setu` : 'Healthcare Services | Swasthya Setu',
+    description:
+      data?.subtitle ||
+      'Explore Swasthya Setu medical services, clinical wellness therapies, AyurSetu Ayurveda, and emergency care in Odisha.',
+    schema: data?.title
+      ? {
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'MedicalWebPage',
+              name: data.title,
+              description: data.subtitle,
+              about: {
+                '@type': 'MedicalOrganization',
+                name: 'Swasthya Setu',
+                areaServed: 'Odisha, India',
+              },
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                {
+                  '@type': 'ListItem',
+                  position: 1,
+                  name: 'Home',
+                  item: typeof window !== 'undefined' ? `${window.location.origin}/` : '/',
+                },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: data.title,
+                },
+              ],
+            },
+            {
+              '@type': 'FAQPage',
+              mainEntity: defaultFaqs.map(([q, a]) => ({
+                '@type': 'Question',
+                name: q,
+                acceptedAnswer: { '@type': 'Answer', text: a },
+              })),
+            },
+          ],
+        }
+      : undefined,
+  });
 
   useEffect(() => {
     if (!isLoggedIn || !localStorage.getItem('user') || (pageKey !== 'medicalSpa' && pageKey !== 'physiotherapy')) return undefined;

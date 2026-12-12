@@ -8,6 +8,7 @@ import Select from "react-select";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import styles from "./Ambulance.module.css";
+import { usePageSeo } from "../../../../utils/usePageSeo";
 import {
   Ambulance as AmbulanceIcon,
   MapPin as LocationIcon,
@@ -85,6 +86,11 @@ const calculateETA = (distance) => {
 };
 
 const Ambulance = () => {
+  usePageSeo({
+    title: '24/7 Emergency Ambulance Services | Swasthya Setu',
+    description: 'Locate nearest ambulances and request 24/7 emergency medical transport across Odisha.',
+    path: '/ambulance',
+  });
   const userStr = localStorage.getItem('user');
   const userData = userStr ? JSON.parse(userStr) : null;
   const user = {

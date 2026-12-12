@@ -16,6 +16,7 @@ import homeVitalsImg from '../../assets/home-vitals-circle.jpg';
 import homeConsultImg from '../../assets/home-digital-consult.jpg';
 import { openFloatingSayraa } from './FloatingSayraaWidget';
 import { PublicFaqSection, PublicFooter, PublicHeader } from './PublicPageLayout';
+import { usePageSeo } from '../../utils/usePageSeo';
 import './LandingPage.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -84,6 +85,35 @@ function LandingPage() {
   const [activePrompt, setActivePrompt] = useState(0);
   const pageRef = useRef(null);
   const reducedMotion = useReducedMotion();
+
+  usePageSeo({
+    title: 'Swasthya Setu | Connected Healthcare, Ayurveda & Wellness for Odisha',
+    description:
+      'Consult verified doctors, browse nearby medicine stores, order 42 AyurSetu Ayurvedic formulations, book Medical Spa & Physiotherapy sessions, and access 24/7 emergency ambulance care in Odisha.',
+    path: '/',
+    schema: {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'What services does Swasthya Setu provide?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Swasthya Setu offers doctor consultations, nearby medicine stores, AyurSetu Ayurvedic medicines, clinical Medical Spa therapies, Physiotherapy, blood bank & donor matching, diagnostic blood tests, EHR health records, and 24/7 ambulance tracking.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can I browse Swasthya Setu services without logging in?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. Anyone can browse the dashboard, doctors, pharmacies, AyurSetu Ayurvedic medicines, Medical Spa, and Physiotherapy without logging in. Authentication is required only when booking, ordering, or submitting requests.',
+          },
+        },
+      ],
+    },
+  });
 
   useEffect(() => {
     if (reducedMotion || !pageRef.current) return undefined;

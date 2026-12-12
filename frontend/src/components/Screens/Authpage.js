@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import adminLoginImg from '../../assets/admin-register-hd.jpg';
+import adminLoginImg from '../../assets/admin-register-hd.webp';
 import userRegisterImg from '../../assets/user_register.jpg';
 import doctorRegisterImg from '../../assets/doctor_register.jpg';
 

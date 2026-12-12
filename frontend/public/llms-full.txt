@@ -1,0 +1,57 @@
+# Swasthya Setu — Full AI & Answer Engine Reference
+> Connected Healthcare & Holistic Wellness Platform for Odisha, India.
+
+## 1. Platform Overview
+Swasthya Setu unifies digital healthcare discovery, appointment booking, nearby pharmacy lookup, Ayurvedic pharmacy (AyurSetu), clinical Medical Spa, Physiotherapy, diagnostic blood testing, blood bank donor matching, Electronic Health Records (EHR), and 24/7 emergency ambulance services across Odisha (Bhubaneswar, Cuttack, Puri, Rourkela, Sambalpur, Berhampur).
+
+- **Access Policy:** All public pages, service catalogs, pharmacy listings, and the Dashboard (`/dashboard`) are open to browse without login. Authentication (`/login-as-user`) is required only to book appointments, schedule therapy sessions, place medicine orders, or submit emergency/blood requests.
+- **AI Health Assistant:** Sayraa supports English, Hindi, Hinglish, and Odia for healthcare navigation and general wellness guidance.
+
+## 2. Core Public & Service Routes
+- `/` — Swasthya Setu Home & Healthcare Overview
+- `/dashboard` — Unified Healthcare Service Explorer
+- `/services` — All Medical & Wellness Services Overview
+- `/find-doctors` — Specialist Doctor Consultation Overview
+- `/doctors` — Browse Verified Doctors by Specialty
+- `/medical-spa` — Clinical & Restorative Medical Spa Therapies
+- `/physiotherapy` — Physiotherapy, Posture Correction & Rehabilitation
+- `/ayursetu` — AyurSetu Ayurvedic Wellness Overview
+- `/ayursetu-medicines` — 42 Verified Ayurvedic Formulations (7 Categories)
+- `/medicine-stores` — Nearby Verified Pharmacies Across Odisha
+- `/blood-bank-info` — Blood Donation & Live Unit Availability Info
+- `/blood-donate-receive` — Blood Donor & Request Portal
+- `/blood-test` — Diagnostic Lab Tests & Home Sample Collection
+- `/hospitals` — Connected Hospitals & Departments
+- `/nutrition` — Clinical Diet & Nutrition Plans
+- `/ambulance` — 24/7 Emergency Ambulance Services
+- `/accident-alert` — Emergency Accident Alert Portal
+- `/about-us` — Mission, Clinical Quality & Healthcare Network
+
+## 3. Medical Spa Therapies (`/medical-spa`)
+1. **Shirodhara Therapy** — Warm herbal oil stream for stress, migraines, and sleep balance.
+2. **Aromatherapy Massage** — Essential oil relaxation therapy for anxiety and fatigue.
+3. **Hot Stone Therapy** — Heated basalt stones for deep muscle tension relief.
+4. **Deep Tissue Massage** — Targeted myofascial release for chronic knots and stiffness.
+5. **Swedish Massage** — Gentle full-body circulation and relaxation massage.
+6. **Lymphatic Drainage** — Light rhythmic massage supporting detox and swelling reduction.
+
+## 4. Physiotherapy Services (`/physiotherapy`)
+- Manual Therapy & Joint Mobilization
+- Electrotherapy & Ultrasound Pain Relief
+- Spine & Posture Correction
+- Orthopedic & Post-Surgery Rehabilitation
+- Neurological Rehabilitation
+- Sports Injury Recovery & Dry Needling
+
+## 5. AyurSetu Ayurvedic Medicines (`/ayursetu-medicines` — 42 Formulations)
+- **Immunity (6):** Chyawanprash Avaleha, Giloy Tulsi Ras, Ashwagandha Churna, Amla Swaras, Sitopaladi Churna, Tulsi Panchang Drops
+- **Digestion (6):** Triphala Churna, Hingwashtak Churna, Avipattikar Churna, Lavan Bhaskar Churna, Kutajarishta, Ajwain Ark
+- **Stress & Sleep (6):** Brahmi Vati, Saraswatarishta, Jatamansi Churna, Shankhpushpi Syrup, Tagara Sleep Capsules, Ashwagandha & Brahmi Tea
+- **Diabetes (6):** Madhunashini Vati, Karela Jamun Ras, Chandraprabha Vati, Vijaysar Wood Tumbler, Methi & Neem Capsules, Nishamalaki Tablets
+- **Joint Pain (6):** Mahanarayana Taila, Yograj Guggulu, Shallaki Boswellia Capsules, Maharasnadi Kwath, Nirgundi Pain Relief Balm, Dashmool Rasna Powder
+- **Liver & Detox (6):** LivClean Syrup, Bhumi Amla Juice, Arogyavardhini Vati, Punarnava Mandoor, Manjistha Blood Purifier, Kutki & Kalmegh Drops
+- **Hair Care (6):** Bhringraj Kesh Taila, Neem & Shikakai Herbal Wash, Amla Reetha & Shikakai Churna, Brahmi & Hibiscus Hair Mask, Neelibhringadi Taila, Keshya Bhringraj Rasayana Tabs
+
+## 6. Frequently Asked Questions
+- **Can I browse Swasthya Setu without logging in?** Yes, users can view all service pages, doctor directories, pharmacy medicine lists, and AyurSetu formulations without logging in. Login is required only to book, order, or apply.
+- **Which regions does Swasthya Setu serve?** Primary coverage is across Odisha, India (including Bhubaneswar, Cuttack, and Puri).

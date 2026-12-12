@@ -11,6 +11,7 @@ import L from "leaflet";
 import hospitalData from "../../../assets/Data/Hospitallist.json";
 import styles from "./Hospital.module.css";
 import HospitalBookingSlip from "./HospitalBookingSlip";
+import { usePageSeo } from "../../../../utils/usePageSeo";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -54,6 +55,11 @@ const MapClickHandler = ({ setPinLocation }) => {
 };
 
 const HospitalDashboard = () => {
+  usePageSeo({
+    title: 'Connected Hospitals & Emergency Care | Swasthya Setu',
+    description: 'Browse verified hospitals, departments, and emergency admission availability in Odisha.',
+    path: '/hospitals',
+  });
   const navigate = useNavigate();
   const [hospitals] = useState(hospitalData);
   const [userLocation, setUserLocation] = useState(null);

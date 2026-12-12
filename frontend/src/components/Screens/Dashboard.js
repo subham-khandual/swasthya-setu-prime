@@ -34,16 +34,23 @@ import bloodTestImg from '../../assets/blood_test_banner.png';
 import medicineStoreImg from '../../assets/medicine_store_banner.png';
 import ehrImg from '../../assets/ehr_health_data_banner.png';
 import ambImg from '../../assets/ambulance_banner.png';
-import spaImg from '../../assets/spa-shirodhara.jpg';
+import spaImg from '../../assets/spa-shirodhara.webp';
 import physioImg from '../../assets/physio-hero-bg.jpg';
 import ayurvedaImg from '../../assets/ayurveda-hero.jpg';
 
 import styles from './Dashboard.module.css';
 import ChatBot from '../Chat/Chatbot';
+import { usePageSeo } from '../../utils/usePageSeo';
 
 const MotionLink = motion.create(Link);
 
 function Dashboard() {
+  usePageSeo({
+    title: 'Explore Healthcare Services | Swasthya Setu Dashboard',
+    description:
+      'Browse Doctors, Nearby Medicine Stores, AyurSetu Ayurvedic Medicines, Medical Spa, Physiotherapy, Blood Bank, Blood Tests, Hospitals, Nutrition, and 24/7 Ambulance services.',
+    path: '/dashboard',
+  });
   const reducedMotion = useReducedMotion();
   const slideNodes = useRef([]);
 

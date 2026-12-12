@@ -1,4 +1,13 @@
 User-agent: *
-Disallow:
-
-Sitemap: https://swasthyasetu-tsbt.vercel.app/sitemap.xml
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /profile
+Disallow: /EHRHealthData
+Disallow: /cart
+Disallow: /checkout
+Disallow: /order-history
+Disallow: /order-confirmation
+Disallow: /billing
+Disallow: /admin-dashboard
+Disallow: /admin/

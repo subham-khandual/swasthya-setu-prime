@@ -8,6 +8,10 @@
     "dev:frontend": "pnpm --filter client start",
     "dev:server": "pnpm --filter server start",
     "dev:mobile": "pnpm --filter mobile start",
-    "build:frontend": "pnpm --filter client build"
+    "build:frontend": "pnpm --filter client build",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }
